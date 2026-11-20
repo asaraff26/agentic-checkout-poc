@@ -10,7 +10,8 @@ Status: **skeleton**. Both implementations run end to end with in-memory stand-i
 
 ```
 design/
-  ARCHITECTURE.md   components, checkout flow, agent front door (Mermaid)
+  ARCHITECTURE.md   target design: components, checkout flow, agent front door (Mermaid)
+  VERSION_A_LEGACY.md  legacy baseline: human-only checkout, all rules, no AI (Mermaid)
 java/               Java 25, Maven, no runtime dependencies, JUnit 5
 python/             Python 3.11+, FastAPI, pydantic, pytest
 ```

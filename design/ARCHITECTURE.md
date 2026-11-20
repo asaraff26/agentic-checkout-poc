@@ -1,5 +1,7 @@
 # Architecture
 
+This is the target design. For the legacy starting point (Version A: human checkout only, no AI) see [VERSION_A_LEGACY.md](VERSION_A_LEGACY.md).
+
 One deterministic checkout core, two front doors. AI never decides what runs next; it only answers typed questions inside individual steps (version B), and every answer has a rules fallback.
 
 ## Components
@@ -31,6 +33,7 @@ flowchart LR
         tax["Tax"]
         inv["Inventory"]
         ent["Entitlements"]
+        ship["Shipping<br/>carrier, expected delivery date"]
         mail["Email"]
         rec["Recommender"]
     end
@@ -59,6 +62,7 @@ Where each box lives. Python paths are under `python/src/agentic_checkout/`; Jav
 | Steps 1-8 | `steps/s1_checkout.py` … `s8_recommendations.py` | `steps/S1Checkout` … `S8Recommendations` |
 | Decision layer | `decisions/` (`base`, `stub`, `jev`) | `decisions/` (`DecisionClient`, `StubDecisionClient`, `JevDecisionClient` placeholder) |
 | Services | `services.py` | `services/Services`, `services/Catalog` |
+| Shipping service | not built yet | not built yet |
 | Version C (full agent) | `full_agent.py` (placeholder) | `FullAgentCheckout` (placeholder) |
 
 This doc is the source of truth. When it changes, both implementations change to match.
@@ -75,9 +79,9 @@ flowchart TD
     s3["3 Tax + address<br/>AI: ambiguous address only"]
     s4["4 Charge<br/>exactly once (idempotency key)"]
     s5["5 Entitlements + subscription"]
-    s6["6 Routing + inventory<br/>AI: routing exceptions only"]
+    s6["6 Routing, inventory + shipment<br/>AI: routing exceptions only;<br/>shipping returns expected delivery date"]
     ok(["Order confirmed"])
-    s7["7 Confirmation email<br/>AI: template variant"]
+    s7["7 Confirmation email<br/>includes expected delivery date<br/>AI: template variant"]
     s8["8 Recommendations<br/>AI: re-rank shortlist"]
 
     declined(["Declined"])
