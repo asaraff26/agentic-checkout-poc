@@ -1,0 +1,96 @@
+# agentic-checkout: Python
+
+POC: converting an 8-step e-commerce checkout to an agentic checkout, and measuring what the AI costs in tokens. Python implementation; the Java one is in `../java`.
+
+Status: **skeleton**. The flow runs end to end with in-memory stand-ins and an offline decision stub. No real payments, no real customer data, no real model yet.
+
+## What this POC answers
+
+For each step of a checkout, does AI earn its place, and what does it cost per order? It compares:
+
+| Version | What it is | State |
+|---|---|---|
+| A | Baseline: the 8 steps as plain code, no AI | Runs |
+| B | Same deterministic orchestrator, AI only as typed decision tasks at the judgment points | Runs (offline stub; Jev client written but not yet run live) |
+| C | A full LLM agent drives the whole checkout | Placeholder (`full_agent.py`) |
+| D | Agent front door: an AI shopping agent checks out over ACP sessions with AP2 mandates | Runs (simplified protocol shapes) |
+
+## The workflow
+
+| # | Step | AI in version B | Module |
+|---|---|---|---|
+| 1 | Checkout: cart to order draft | None. Front door decided by channel | `steps/s1_checkout.py` |
+| 2 | Payment eligibility + fraud | Fraud risk (hard checks and mandate checks stay code) | `steps/s2_fraud.py` |
+| 3 | Tax + address verification | Ambiguous address only | `steps/s3_tax_address.py` |
+| 4 | Charge the card | None. Idempotent, exactly once | `steps/s4_charge.py` |
+| 5 | Entitlements + subscription | None | `steps/s5_entitlements.py` |
+| 6 | Warehouse routing + inventory | Routing exceptions only | `steps/s6_fulfillment.py` |
+| 7 | Confirmation email | Template variant | `steps/s7_email.py` |
+| 8 | Recommendations | Re-rank the recommender's shortlist | `steps/s8_recommendations.py` |
+
+Steps 1-6 are the critical path. A failure after the charge is compensated (refund, revoke entitlements). Steps 7-8 never roll the order back. Every AI call has a rules fallback (error, timeout, or low confidence).
+
+## Architecture
+
+Diagrams (components, checkout flow, agent front door): [design/ARCHITECTURE.md](../design/ARCHITECTURE.md).
+
+## Layout
+
+```
+src/agentic_checkout/
+  orchestrator.py        the deterministic core: order of steps, compensation, idempotency
+  steps/                 one module per step
+  decisions/             decision-task contract, offline stub, Jev client
+  frontdoor/human.py     POST /checkout
+  frontdoor/agent_acp.py /checkout_sessions (create, update, retrieve, complete, cancel)
+  frontdoor/ap2.py       mandate checks (signature, merchant, amount, expiry)
+  services.py            in-memory payment, tax, inventory, entitlements, email, recommender
+  synthetic.py           synthetic orders with labeled fraud
+  simulate.py            runs orders and prints the scorecard
+  full_agent.py          version C placeholder
+tests/
+```
+
+## Setup
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+pytest
+```
+
+## Usage
+
+Scorecard over synthetic orders:
+
+```bash
+python -m agentic_checkout.simulate --orders 500 --version B
+python -m agentic_checkout.simulate --orders 500 --version A
+```
+
+HTTP API (interactive docs at http://127.0.0.1:8000/docs):
+
+```bash
+uvicorn agentic_checkout.app:app --reload
+```
+
+Configuration is by environment variable; see `.env.example`. To use Jev instead of the stub: `pip install -e ".[jev]"`, set `DECISION_BACKEND=jev` and `TYPESAFE_API_KEY`.
+
+## Measuring efficacy and tokens
+
+Every step appends a `StepRecord` to `Order.trace`: outcome, whether AI was used, whether it fell back to rules, tokens in and out, latency. The scorecard reports confirmed rate, share held for review, fraud precision and recall against the synthetic labels, tokens and cost per order, AI calls and fallbacks per step, and the agent vs. human share.
+
+With the stub backend the token counts are estimates and the "AI" answers are rules, so the efficacy and cost numbers are placeholders until a real model is plugged in.
+
+## Limits and next steps
+
+1. Run `JevDecisionClient` against the live API; confirm answer field names and add a request timeout.
+2. Replace the fake payment gateway with a processor's test mode (test cards only).
+3. Align `agent_acp.py` with the ACP spec snapshot being targeted, and `ap2.py` with real AP2 mandates (verifiable credentials, Payment Mandate on the charge).
+4. Human review queue for the "review" verdict; async email retry; parallel routing and inventory.
+5. Build version C on a small sample for the cost contrast.
+6. Richer synthetic data and a held-out labeled fraud set.
+
+## License
+
+TBD

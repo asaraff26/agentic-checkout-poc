@@ -1,0 +1,33 @@
+# --- Editors / OS ---
+.vscode/*
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# --- Logs / temp ---
+*.log
+tmp/
+temp/
+
+# --- Java / Maven ---
+target/
+*.class
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+
+# --- Secrets (always appended, regardless of stack) ---
+# Never commit real environment files. .env.example is explicitly allowed
+# back in so a template can still be checked in for teammates to copy.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json

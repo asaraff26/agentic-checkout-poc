@@ -1,0 +1,16 @@
+# Each language folder has its own .gitignore for build output.
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+*.swp
+
+# --- Secrets (always excluded) ---
+# Never commit real environment files. .env.example is explicitly allowed
+# back in so a template can still be checked in for teammates to copy.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
