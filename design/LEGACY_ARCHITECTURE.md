@@ -1,4 +1,4 @@
-# Version A: legacy human checkout
+# Prior legacy Version (Version A): legacy human checkout
 
 The current (legacy) setup that the POC starts from: one kind of customer, a person on the web or app clicking Buy. Every step is plain code and fixed rules. There is no AI and no agent front door.
 
@@ -40,7 +40,7 @@ flowchart LR
 
 ## Checkout flow
 
-Every box is code. The rule each step applies is written in the box.
+Every box is in code implemented as a single or multiple services. The rule each step applies is written in the box.
 
 ```mermaid
 flowchart TD
