@@ -20,6 +20,7 @@ flowchart LR
     subgraph core["Checkout core (rules only)"]
         orch["Orchestrator<br/>step order, compensation,<br/>idempotency"]
         steps["Steps 1-8"]
+        store["Order store<br/>in-memory cache,<br/>persistent later"]
     end
 
     subgraph svc["Services"]
@@ -30,13 +31,17 @@ flowchart LR
         ship["Shipping<br/>carrier, expected delivery date"]
         mail["Email"]
         rec["Recommender"]
+        risk["External risk service<br/>e.g. LexisNexis ThreatMetrix"]
     end
 
     shopper --> h --> orch --> steps
     steps --> svc
     ship -. "expected delivery date" .-> mail
+    orch --> store
     orch --> page --> shopper
 ```
+
+The Order and the Order store are described in [ORDER_MODEL.md](ORDER_MODEL.md).
 
 ## Checkout flow
 
@@ -56,13 +61,15 @@ flowchart TD
     s8["8 Recommendations<br/>recommender's own order, top 4"]
 
     declined(["Declined"])
-    review(["Held for review"])
+    ext["External risk check<br/>e.g. LexisNexis ThreatMetrix"]
     failed(["Failed, no money moved"])
-    refunded(["Refunded"])
+    refunded(["Refunded<br/>order-cancelled email sent"])
 
     s1 --> s2 --> v
     v -- "under 40: approve" --> s3
-    v -- "40 to 69: review" --> review
+    v -- "40 to 69: check" --> ext
+    ext -- pass --> s3
+    ext -- "fail or unavailable" --> declined
     v -- "70+: decline" --> declined
     s1 -. fails .-> declined
     s2 -. fails .-> declined
@@ -82,9 +89,19 @@ Fraud risk score (step 2), from the POC's baseline rules:
 | 3 or more attempts in the last hour | +40 |
 | Account under 7 days old and order over $500 | +30 |
 
+| Score | Decision |
+|---|---|
+| Under 40 | Approve |
+| 40 to 69 | Unclear: ask the external risk service (e.g. LexisNexis ThreatMetrix) about this shopper and transaction. Pass → approve; fail → decline |
+| 70 or more | Decline |
+
+There is no human review. If the external risk service does not answer in time or returns an error, the order is declined (no money has moved yet). In the POC the external service is a stub that returns pass or fail.
+
 Steps 1-6 are the critical path. Steps 7-8 run only after the order is confirmed and never roll it back.
 
 The shipping service is called in step 6, once the warehouse is chosen: it books the carrier and returns the expected delivery date, which the confirmation email (step 7) and the confirmation page show. If the shipment cannot be booked, step 6 fails and the order is refunded like any other step 6 failure.
+
+Any error after the card is charged (step 5, step 6, or the process stopping) ends in a full refund and an "order cancelled" email to the shopper. See [ORDER_MODEL.md](ORDER_MODEL.md#errors-after-the-charge-refund-and-email).
 
 ## What a shopper sees
 
@@ -104,9 +121,9 @@ sequenceDiagram
         C->>C: step 8: recommendations
         C-->>W: order confirmed
         W-->>S: confirmation page with delivery date and recommendations
-    else declined, held, failed or refunded
+    else declined, failed or refunded
         C-->>W: order status + reason
-        W-->>S: error or "we're reviewing your order"
+        W-->>S: page with the reason
     end
 ```
 

@@ -20,6 +20,7 @@ flowchart LR
     subgraph core["Checkout core (deterministic)"]
         orch["Orchestrator<br/>step order, compensation,<br/>idempotency"]
         steps["Steps 1-8"]
+        store["Order store<br/>in-memory cache,<br/>persistent later"]
     end
 
     subgraph ai["Decision layer (version B)"]
@@ -36,6 +37,7 @@ flowchart LR
         ship["Shipping<br/>carrier, expected delivery date"]
         mail["Email"]
         rec["Recommender"]
+        risk["External risk service<br/>e.g. LexisNexis ThreatMetrix"]
     end
 
     human --> h
@@ -44,12 +46,15 @@ flowchart LR
     h --> orch
     a --> orch
     orch --> steps
+    orch --> store
     steps -. "typed questions" .-> dc
     dc --> stub
     dc --> jev
     steps --> svc
     steps -. "mandate check (step 2)" .-> ap2
 ```
+
+The Order and the Order store are described in [ORDER_MODEL.md](ORDER_MODEL.md).
 
 Where each box lives. Python paths are under `python/src/agentic_checkout/`; Java classes are under `java/src/main/java/io/github/asaraff26/checkout/`.
 
@@ -85,13 +90,15 @@ flowchart TD
     s8["8 Recommendations<br/>AI: re-rank shortlist"]
 
     declined(["Declined"])
-    review(["Held for review"])
+    ext["External risk check<br/>e.g. LexisNexis ThreatMetrix"]
     failed(["Failed, no money moved"])
-    refunded(["Refunded"])
+    refunded(["Refunded<br/>order-cancelled email sent"])
 
     s1 --> s2 --> v
     v -- approve --> s3
-    v -- review --> review
+    v -- "unclear: check" --> ext
+    ext -- pass --> s3
+    ext -- "fail or unavailable" --> declined
     v -- decline --> declined
     s1 -. fails .-> declined
     s2 -. fails .-> declined
@@ -106,7 +113,11 @@ flowchart TD
     class s2,s3,s6,s7,s8 aiStep
 ```
 
+When the fraud check in step 2 is unclear, the external risk service (e.g. LexisNexis ThreatMetrix) decides: pass → continue, fail or no answer → decline. There is no human review.
+
 Steps 1-6 are the critical path. Steps 7-8 run only after the order is confirmed and never roll it back.
+
+Any error after the card is charged (step 5, step 6, or the process stopping) ends in a full refund and an "order cancelled" email to the shopper. See [ORDER_MODEL.md](ORDER_MODEL.md#errors-after-the-charge-refund-and-email).
 
 ## Agent front door (version D)
 

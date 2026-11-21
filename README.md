@@ -12,6 +12,7 @@ Status: **skeleton**. Both implementations run end to end with in-memory stand-i
 design/
   ARCHITECTURE.md   target design: components, checkout flow, agent front door (Mermaid)
   LEGACY_ARCHITECTURE.md  legacy baseline: human-only checkout, all rules, no AI (Mermaid)
+  ORDER_MODEL.md    Order fields, status lifecycle, Order store (in-memory cache now, persistent later)
   tests/            design-level test cases (Given / When / Then), e.g. LEGACY_HAPPY_PATH.md
 java/               Java 25, Maven, no runtime dependencies, JUnit 5
 python/             Python 3.11+, FastAPI, pydantic, pytest

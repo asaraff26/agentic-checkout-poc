@@ -59,4 +59,4 @@ Feature: Legacy human checkout (Version A)
 ## Related tests to add
 
 - LEG-HP-02: same order replayed with the same idempotency key → same order, still one charge.
-- LEG-ERR-*: one test per failure path in the flow (declined, held for review, failed with no money moved, refunded after step 5 or step 6).
+- LEG-ERR-*: one test per failure path in the flow (declined by score, declined by the external risk check, failed with no money moved, refunded after step 5 or step 6).
