@@ -110,6 +110,10 @@ sequenceDiagram
     end
 ```
 
+## Tests
+
+- [LEG-HP-01: happy path](tests/LEGACY_HAPPY_PATH.md)
+
 ## What changes in the target design
 
 | | Version A (legacy) | Target (Versions B and D) |

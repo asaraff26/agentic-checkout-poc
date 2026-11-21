@@ -1,6 +1,6 @@
 # Architecture
 
-This is the target design. For the legacy starting point (Version A: human checkout only, no AI) see [VERSION_A_LEGACY.md](VERSION_A_LEGACY.md).
+This is the target design. For the legacy starting point (Version A: human checkout only, no AI) see [LEGACY_ARCHITECTURE.md](LEGACY_ARCHITECTURE.md).
 
 One deterministic checkout core, two front doors. AI never decides what runs next; it only answers typed questions inside individual steps (version B), and every answer has a rules fallback.
 
