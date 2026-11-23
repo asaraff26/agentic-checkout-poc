@@ -81,7 +81,7 @@ flowchart TD
     s1["1 Checkout<br/>cart → order draft"]
     s2["2 Eligibility + fraud<br/>hard checks + mandate · AI: fraud risk"]
     v{"Fraud verdict"}
-    s3["3 Tax + address<br/>AI: ambiguous address only"]
+    s3["3 Tax + address<br/>tax engine; unclear address:<br/>address lookup API"]
     s4["4 Charge<br/>exactly once (idempotency key)"]
     s5["5 Entitlements + subscription"]
     s6["6 Routing, inventory + shipment<br/>AI: routing exceptions only;<br/>shipping returns expected delivery date"]
@@ -110,7 +110,7 @@ flowchart TD
     ok --> s7 --> s8
 
     classDef aiStep fill:#EEEDFE,stroke:#534AB7,color:#26215C
-    class s2,s3,s6,s7,s8 aiStep
+    class s2,s6,s7,s8 aiStep
 ```
 
 When the fraud check in step 2 is unclear, the external risk service (e.g. LexisNexis ThreatMetrix) decides: pass → continue, fail or no answer → decline. There is no human review.
@@ -139,3 +139,34 @@ sequenceDiagram
 ```
 
 The agent never computes prices; the merchant returns the full cart on every call. Replaying `complete` returns the same order without a second charge.
+
+## AI candidates to evaluate
+
+Not decided yet: a working list so ideas aren't lost. Each candidate is scored against the legacy rule it replaces (scorecard below) and kept only if it earns its place. The legacy rule stays as the fallback either way.
+
+### Scorecard (applied to every candidate)
+
+| Criterion | What is measured | Passes when |
+|---|---|---|
+| Accuracy | One offline eval per step: a labeled test set, run against both the AI and the legacy rule | AI beats the legacy rule by a set margin |
+| Cost per task | Cost of the AI call for that step, rolled up to cost per order and projected to expected order volume | Below the value the step adds |
+| Total cost | Token cost plus what the step needs around it: extra services it calls, guardrails, monitoring | Still below the value added. Tokens alone understate the real cost |
+| Latency | Time the AI adds to the step | Within the step's budget: tight on the critical path (steps 2 and 6, and find savings if used), looser after confirmation (steps 7, 8) |
+| Model choice | The smallest, cheapest model that passes the accuracy bar | Critical-path steps use fast models or the rule; off-path steps may use slower or batch models |
+| Failure behavior | What happens on timeout, error or low confidence | Falls back to the legacy rule; no new error paths for the shopper |
+
+Verdict per candidate: **adopt**, **hybrid** (AI for some cases, rule for the rest) or **reject**, with the reason written down. Reject is a valid outcome.
+
+**Out of scope for this POC:** continuous evals after launch (re-running evals in production and comparing new models over time), production guardrails, and observability tooling. The POC uses a one-time offline eval per step. Because these costs are left out, the POC's cost figures are a lower bound on the real cost of AI.
+
+### Candidates
+
+| Where | Candidate | Notes |
+|---|---|---|
+| **Optional: find savings**, after step 1 and before step 3 | Not a required step; included as an example of AI adding value the legacy flow can't. An agent looks for savings the shopper didn't ask for: calls a discount service for manufacturer coupons on items in the cart, and suggests using loyalty points that are about to expire | AI proposes; code checks each offer is valid and applies it. Must finish before tax (step 3) and the charge (step 4), and for agent orders stay within the AP2 mandate amount. The legacy flow only applies codes the shopper enters |
+| 2 Fraud | AI fraud risk on top of the hard checks | On the critical path, so tight latency budget |
+| 3 Tax + address | **Leaning reject.** Unclear addresses go to an address lookup API (a deterministic check), which is likely enough without AI | Tax stays the tax engine. Kept on the list only to confirm the lookup covers the unclear cases |
+| 4 Charge, 5 Entitlements | The charge and grants stay exact code; AI may decide *what* to apply beforehand (see find savings), such as proactively granting an entitlement that makes sense | Money movement and access must stay exact and auditable |
+| 6 Routing + shipment | AI for routing exceptions only | Default routing stays rules |
+| 7 Email | AI picks the template, or writes a personal line | Off the critical path |
+| 8 Recommendations | AI re-ranks the recommender's shortlist | Strongest candidate |

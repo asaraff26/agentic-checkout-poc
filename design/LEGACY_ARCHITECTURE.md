@@ -137,6 +137,7 @@ sequenceDiagram
 |---|---|---|
 | Customers | People only | People and AI shopping agents |
 | Proof of permission | Session + card checks | Plus signed AP2 mandates for agents |
-| Judgment steps (2, 3, 6, 7, 8) | Fixed rules | AI decision tasks, with these rules as the fallback |
+| Judgment steps (2, 6, 7, 8) | Fixed rules | AI decision tasks, with these rules as the fallback |
+| Unclear addresses (step 3) | Repeat customer passes | Address lookup API (no AI) |
 | Recommendations | Shown on a page | Page for people, structured data for agents |
 | Token cost | None | Measured per order |
