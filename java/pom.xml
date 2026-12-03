@@ -17,8 +17,8 @@
         <exec.mainClass>io.github.asaraff26.checkout.Simulation</exec.mainClass>
     </properties>
 
-    <!-- The checkout core has no runtime dependencies on purpose. Add a web framework
-         (e.g. Spring Boot) when the two front doors get HTTP endpoints. -->
+    <!-- The checkout core has no runtime dependencies on purpose. The local shop uses the
+         JDK's built-in HttpServer. Add a web framework (e.g. Spring Boot) for the real API endpoints. -->
     <dependencies>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -29,6 +29,13 @@
     </dependencies>
 
     <build>
+        <resources>
+            <!-- The local shop page, shared with the Python implementation (design/LOCAL_SHOP.md). -->
+            <resource>
+                <directory>${project.basedir}/../web</directory>
+                <targetPath>web</targetPath>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -47,4 +54,65 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- mvn -Paws: adds the AWS SDK and the DynamoDB stores for the local shop (STORE_BACKEND=dynamodb,
+             e.g. on the AWS Emulator; see design/LOCAL_SHOP.md). Without it the build has no runtime dependencies. -->
+        <profile>
+            <id>aws</id>
+            <dependencyManagement>
+                <dependencies>
+                    <dependency>
+                        <groupId>software.amazon.awssdk</groupId>
+                        <artifactId>bom</artifactId>
+                        <version>2.59.10</version>
+                        <type>pom</type>
+                        <scope>import</scope>
+                    </dependency>
+                </dependencies>
+            </dependencyManagement>
+            <dependencies>
+                <dependency>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>dynamodb</artifactId>
+                    <exclusions>
+                        <!-- Use the small JDK-based HTTP client instead of Netty and Apache. -->
+                        <exclusion>
+                            <groupId>software.amazon.awssdk</groupId>
+                            <artifactId>netty-nio-client</artifactId>
+                        </exclusion>
+                        <exclusion>
+                            <groupId>software.amazon.awssdk</groupId>
+                            <artifactId>apache-client</artifactId>
+                        </exclusion>
+                    </exclusions>
+                </dependency>
+                <dependency>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>url-connection-client</artifactId>
+                </dependency>
+            </dependencies>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>build-helper-maven-plugin</artifactId>
+                        <version>3.6.0</version>
+                        <executions>
+                            <execution>
+                                <id>aws-sources</id>
+                                <goals><goal>add-source</goal></goals>
+                                <configuration><sources><source>src/aws/java</source></sources></configuration>
+                            </execution>
+                            <execution>
+                                <id>aws-test-sources</id>
+                                <goals><goal>add-test-source</goal></goals>
+                                <configuration><sources><source>src/aws-test/java</source></sources></configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

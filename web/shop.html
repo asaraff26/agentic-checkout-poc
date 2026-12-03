@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local shop · agentic checkout POC</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #fff; --ink: #1d1d1b; --muted: #6b6a65; --line: #e3e1db;
+    --accent: #1f5f8b; --ok: #1e7a46; --warn: #a36500; --bad: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161615; --panel: #1f1f1d; --ink: #ecebe7; --muted: #a09e97; --line: #34332f;
+            --accent: #6aaee0; --ok: #5cc28a; --warn: #e0a84a; --bad: #f07a70; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 18px 28px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 19px; }
+  #impl { color: var(--muted); font-size: 13px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 28px 60px; display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  h2 { margin: 0 0 12px; font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .qty { display: inline-flex; align-items: center; gap: 6px; }
+  button { font: inherit; cursor: pointer; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 4px 10px; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; padding: 10px 16px; width: 100%; font-weight: 600; }
+  button.primary:disabled { opacity: .55; cursor: wait; }
+  button.link { border: 0; background: none; color: var(--accent); padding: 0; }
+  .total-row td { border-bottom: 0; font-weight: 600; }
+  .empty { color: var(--muted); padding: 12px 0; }
+  .catalog { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .catalog button { font-size: 13px; }
+  form { display: grid; gap: 10px; }
+  label { display: grid; gap: 3px; font-size: 13px; color: var(--muted); }
+  input, select { font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .full { grid-column: 1 / -1; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 600; font-size: 13px; border: 1px solid currentColor; }
+  .s-confirmed { color: var(--ok); } .s-in_review { color: var(--warn); }
+  .s-declined, .s-failed, .s-refunded { color: var(--bad); }
+  .o-ok { color: var(--ok); } .o-failed { color: var(--bad); } .o-skipped { color: var(--warn); }
+  .muted { color: var(--muted); font-size: 13px; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 12px 0; font-size: 14px; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; font-variant-numeric: tabular-nums; }
+  #error { color: var(--bad); min-height: 1.2em; font-size: 14px; }
+  #result { grid-column: 1 / -1; }
+  #result[hidden] { display: none; }
+  .note { font-size: 12px; color: var(--muted); max-width: 420px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Local shop</h1>
+  <span id="impl">connecting…</span>
+</header>
+
+<main>
+  <section>
+    <h2>Your cart</h2>
+    <table>
+      <thead><tr><th>Item</th><th class="num">Price</th><th>Qty</th><th class="num">Total</th><th></th></tr></thead>
+      <tbody id="lines"></tbody>
+    </table>
+    <div class="muted" style="margin-top:14px">Add more items:</div>
+    <div class="catalog" id="catalog"></div>
+  </section>
+
+  <section>
+    <h2>Checkout</h2>
+    <form id="checkout">
+      <label class="full">Email <input name="email" type="email" value="shopper@example.com" required></label>
+      <label class="full">Street <input name="line1" value="1 Main St" required></label>
+      <div class="row">
+        <label>City <input name="city" value="Naperville" required></label>
+        <label>State
+          <select name="region"><option>IL</option><option>CA</option><option>NY</option><option>TX</option><option>WA</option></select>
+        </label>
+      </div>
+      <div class="row">
+        <label>ZIP <input name="postal_code" value="60540" required></label>
+        <label>IP country
+          <select name="ip_country" title="Risk signal for the fraud check">
+            <option value="US">US (normal)</option><option value="RO">RO (risky)</option>
+          </select>
+        </label>
+      </div>
+      <label class="full">Test card
+        <select name="card">
+          <option value="tok_test_web">Visa test •••• 4242 (approves)</option>
+          <option value="tok_fail_web">Declined test card</option>
+        </select>
+      </label>
+      <button class="primary" id="place" type="submit">Place order</button>
+      <div id="error" role="alert"></div>
+    </form>
+  </section>
+
+  <section id="result" hidden>
+    <h2>Order</h2>
+    <div><span id="status" class="badge"></span> <span id="order-id" class="muted"></span></div>
+    <div id="message" class="muted" style="margin-top:6px"></div>
+    <dl class="kv" id="summary"></dl>
+    <table>
+      <thead><tr><th>Step</th><th>Outcome</th><th>Note</th><th>AI</th><th class="num">Tokens in</th></tr></thead>
+      <tbody id="trace"></tbody>
+    </table>
+    <div id="recs" class="muted" style="margin-top:12px"></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const money = (c) => "$" + (c / 100).toFixed(2);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+let catalog = {};
+
+async function api(path, form, headers = {}) {
+  const init = form
+    ? { method: "POST", body: new URLSearchParams(form), headers: { "Content-Type": "application/x-www-form-urlencoded", ...headers } }
+    : {};
+  const res = await fetch(path, { credentials: "same-origin", ...init });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.detail || res.statusText);
+  return body;
+}
+
+function renderCart(cart) {
+  const rows = cart.lines.map((l) => `
+    <tr>
+      <td>${esc(l.name)}<div class="muted">${esc(l.sku)}</div></td>
+      <td class="num">${money(l.unit_price_cents)}</td>
+      <td><span class="qty">
+        <button data-sku="${esc(l.sku)}" data-q="${l.quantity - 1}" aria-label="Fewer">−</button>
+        ${l.quantity}
+        <button data-sku="${esc(l.sku)}" data-q="${l.quantity + 1}" aria-label="More">+</button>
+      </span></td>
+      <td class="num">${money(l.line_total_cents)}</td>
+      <td><button class="link" data-sku="${esc(l.sku)}" data-q="0">Remove</button></td>
+    </tr>`).join("");
+  $("lines").innerHTML = rows || `<tr><td colspan="5" class="empty">Your cart is empty.</td></tr>`;
+  if (cart.lines.length) {
+    $("lines").insertAdjacentHTML("beforeend",
+      `<tr class="total-row"><td colspan="3">Subtotal <span class="muted">(tax is added at checkout)</span></td><td class="num">${money(cart.subtotal_cents)}</td><td></td></tr>`);
+  }
+  $("place").disabled = !cart.lines.length;
+  const inCart = new Set(cart.lines.map((l) => l.sku));
+  $("catalog").innerHTML = Object.values(catalog).filter((p) => !inCart.has(p.sku))
+    .map((p) => `<button data-sku="${esc(p.sku)}" data-q="1">+ ${esc(p.name)} · ${money(p.unit_price_cents)}</button>`).join("");
+}
+
+function renderOrder(o) {
+  $("result").hidden = false;
+  $("status").textContent = o.status.replace("_", " ");
+  $("status").className = "badge s-" + o.status;
+  $("order-id").textContent = o.order_id;
+  $("message").textContent = o.message || "";
+  const kv = [["Subtotal", money(o.subtotal_cents)], ["Tax", money(o.tax_cents)], ["Total", money(o.total_cents)],
+              ["Fraud verdict", o.fraud_verdict || "—"], ["Charge", o.charge_id || "none"],
+              ["Warehouse", o.warehouse || "—"], ["Email template", o.email_variant || "—"]];
+  $("summary").innerHTML = kv.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+  $("trace").innerHTML = o.trace.map((r) => `
+    <tr><td>${esc(r.step)}</td><td class="o-${esc(r.outcome)}">${esc(r.outcome)}</td><td class="note">${esc(r.note)}</td>
+    <td>${r.ai_used ? (r.ai_fallback ? "fell back to rules" : "yes") : "—"}</td><td class="num">${r.tokens_in || ""}</td></tr>`).join("");
+  $("recs").textContent = o.recommendations.length
+    ? "You might also like: " + o.recommendations.map((s) => catalog[s]?.name || s).join(", ")
+    : "";
+  $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-sku]");
+  if (!b) return;
+  try { renderCart(await api("/api/cart/items", { sku: b.dataset.sku, quantity: b.dataset.q })); }
+  catch (err) { $("error").textContent = err.message; }
+});
+
+$("checkout").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("error").textContent = "";
+  $("place").disabled = true;
+  // One key per attempt: a double submit or a network retry can't charge twice.
+  const key = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random();
+  try {
+    const order = await api("/api/checkout", new FormData(e.target), { "Idempotency-Key": key });
+    renderOrder(order);
+    renderCart(await api("/api/cart"));
+  } catch (err) {
+    $("error").textContent = err.message;
+    $("place").disabled = false;
+  }
+});
+
+(async () => {
+  try {
+    const h = await api("/health");
+    $("impl").textContent = `${h.implementation} · version ${h.version} · decisions: ${h.decision_backend}`
+      + (h.store_backend ? ` · store: ${h.store_backend}` : "");
+    for (const p of await api("/api/catalog")) catalog[p.sku] = p;
+    renderCart(await api("/api/cart"));
+  } catch (err) { $("error").textContent = "Could not reach the server: " + err.message; }
+})();
+</script>
+</body>
+</html>

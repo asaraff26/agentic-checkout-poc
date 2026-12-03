@@ -15,3 +15,5 @@ Thumbs.db
 *.key
 credentials.json
 *:Zone.Identifier
+
+.vscode/*

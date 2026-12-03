@@ -2,7 +2,7 @@
 
 POC: converting an 8-step e-commerce checkout to an agentic checkout, and measuring what the AI costs in tokens. Java implementation; the Python one is in `../python`.
 
-Status: **skeleton**. The checkout core runs end to end with in-memory stand-ins and an offline decision stub. No real payments, no real customer data, no real model yet, and no HTTP layer yet.
+Status: **skeleton**. The checkout core runs end to end with in-memory stand-ins and an offline decision stub. No real payments, no real customer data, no real model yet. The only HTTP layer is the local shop (`web.ShopServer`, on the JDK's built-in server).
 
 ## What this POC answers
 
@@ -44,9 +44,12 @@ src/main/java/io/github/asaraff26/checkout/
   frontdoor/             HumanFrontDoor, AcpSessions (create, update, get, complete, cancel), MandateVerifier (AP2)
   services/              in-memory payment, tax, inventory, entitlements, email, recommender; catalog
   domain/                records and enums
+  web/                   local shop: ShopServer (JDK HttpServer), cart and order stores, Json writer; page is ../web/shop.html
   Synthetic, Simulation  synthetic orders with labeled fraud; scorecard
   FullAgentCheckout      version C placeholder
-src/test/java/...        CheckoutTest (JUnit 5)
+src/aws/java/...         DynamoStores: DynamoDB stores for STORE_BACKEND=dynamodb (built only with -Paws)
+src/test/java/...        CheckoutTest, ShopServerTest, ShopStoresTest (JUnit 5)
+src/aws-test/java/...    DynamoShopTest (needs -Paws and a running AWS Emulator)
 ```
 
 The core has no runtime dependencies. Java 25, Maven.
@@ -66,6 +69,25 @@ mvn -q compile exec:java -Dexec.args="500 B"
 mvn -q compile exec:java -Dexec.args="500 A"
 ```
 
+Local shop (cart page into the checkout flow; see [design/LOCAL_SHOP.md](../design/LOCAL_SHOP.md)):
+
+```bash
+mvn -q compile exec:java -Dexec.mainClass=io.github.asaraff26.checkout.web.ShopServer
+# open http://127.0.0.1:8080/   (SHOP_PORT to change the port)
+# Windows browser with the app in WSL: add SHOP_BIND=0.0.0.0 (the default 127.0.0.1 is WSL-only)
+```
+
+Carts and orders in DynamoDB on the [AWS Emulator](https://docs.aws.amazon.com/emulator/latest/userguide/getting-started.html) instead of memory. The `aws` profile adds the AWS SDK (DynamoDB, JDK HTTP client) and the `src/aws/java` sources; without it the build still has no runtime dependencies.
+
+```bash
+aws-emulator --telemetry off &                 # or in its own terminal
+source ../scripts/aws-emulator-env.sh          # AWS variables and STORE_BACKEND=dynamodb
+mvn -Paws -q compile exec:java -Dexec.mainClass=io.github.asaraff26.checkout.web.ShopServer
+mvn -Paws test                                 # DynamoShopTest is skipped when the emulator is not configured
+```
+
+Do not set `JAVA_TOOL_OPTIONS` to the emulator's trust store as its guide suggests: that replaces the trust store of every JVM, Maven included. The DynamoDB client trusts the emulator's certificate (`AWS_CA_BUNDLE`) on its own connection instead.
+
 Configuration is by environment variable; see `.env.example`.
 
 ## Measuring efficacy and tokens
@@ -76,7 +98,7 @@ With the stub backend the token counts are estimates and the "AI" answers are ru
 
 ## Limits and next steps
 
-1. Add the HTTP layer: `POST /checkout` over `HumanFrontDoor` and `/checkout_sessions` over `AcpSessions` (Spring Boot or similar).
+1. Add the API endpoints: `POST /checkout` over `HumanFrontDoor` and `/checkout_sessions` over `AcpSessions` (Spring Boot or similar; the local shop's `HttpServer` is for local use only).
 2. Implement `JevDecisionClient` (HTTP call, JSON mapping, short timeout).
 3. Replace the fake payment gateway with a processor's test mode (test cards only).
 4. Align `AcpSessions` with the ACP spec snapshot being targeted, and `MandateVerifier` with real AP2 mandates (verifiable credentials, Payment Mandate on the charge).

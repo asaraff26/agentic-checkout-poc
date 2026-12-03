@@ -43,6 +43,9 @@ src/agentic_checkout/
   decisions/             decision-task contract, offline stub, Jev client
   frontdoor/human.py     POST /checkout
   frontdoor/agent_acp.py /checkout_sessions (create, update, retrieve, complete, cancel)
+  frontdoor/web_shop.py  local shop: page at /, /api/cart, /api/checkout (page is ../web/shop.html)
+  cart.py                cart and order store interfaces, in-memory stores
+  aws_store.py           DynamoDB stores (STORE_BACKEND=dynamodb, for the AWS Emulator)
   frontdoor/ap2.py       mandate checks (signature, merchant, amount, expiry)
   services.py            in-memory payment, tax, inventory, entitlements, email, recommender
   synthetic.py           synthetic orders with labeled fraud
@@ -68,10 +71,21 @@ python -m agentic_checkout.simulate --orders 500 --version B
 python -m agentic_checkout.simulate --orders 500 --version A
 ```
 
-HTTP API (interactive docs at http://127.0.0.1:8000/docs):
+HTTP API and local shop (shop page at http://127.0.0.1:8000/, interactive docs at http://127.0.0.1:8000/docs; see [design/LOCAL_SHOP.md](../design/LOCAL_SHOP.md)):
 
 ```bash
 uvicorn agentic_checkout.app:app --reload
+# Windows browser with the app in WSL: add --host 0.0.0.0
+```
+
+Local shop on DynamoDB in the [AWS Emulator](https://docs.aws.amazon.com/emulator/latest/userguide/getting-started.html) instead of memory:
+
+```bash
+pip install -e ".[dev,aws]"
+aws-emulator --telemetry off &               # or in its own terminal
+source ../scripts/aws-emulator-env.sh        # sets the AWS variables and STORE_BACKEND=dynamodb
+uvicorn agentic_checkout.app:app
+pytest tests/test_aws_emulator.py            # skipped when the emulator is not configured
 ```
 
 Configuration is by environment variable; see `.env.example`. To use Jev instead of the stub: `pip install -e ".[jev]"`, set `DECISION_BACKEND=jev` and `TYPESAFE_API_KEY`.

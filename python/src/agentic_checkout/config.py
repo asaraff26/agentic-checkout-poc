@@ -25,6 +25,10 @@ class Settings:
     price_in_per_million: float = 0.042  # Jev input (Oct 2026 figure from the design doc)
     price_out_per_million: float = 0.0   # Jev output is free
 
+    # Where the local shop keeps carts and orders: "memory" or "dynamodb" (AWS Emulator; see aws_store.py).
+    store_backend: str = "memory"
+    dynamo_table: str = "agentic-checkout"
+
     # Dev-only key for signing test AP2 mandates. Real AP2 uses verifiable credentials.
     ap2_dev_key: str = "dev-only-not-a-secret"
 
@@ -35,4 +39,6 @@ class Settings:
             decision_backend=os.getenv("DECISION_BACKEND", "stub").lower(),
             merchant_id=os.getenv("MERCHANT_ID", "merchant_demo"),
             ap2_dev_key=os.getenv("AP2_DEV_KEY", "dev-only-not-a-secret"),
+            store_backend=os.getenv("STORE_BACKEND", "memory").lower(),
+            dynamo_table=os.getenv("DYNAMO_TABLE", "agentic-checkout"),
         )
