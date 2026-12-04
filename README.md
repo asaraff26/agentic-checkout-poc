@@ -9,7 +9,9 @@ Status: **skeleton**. Both implementations run end to end with in-memory stand-i
 ## Layout
 
 ```
+CLAUDE.md           instructions every Claude session reads first (repo = shared memory)
 design/
+  DECISIONS.md      decision log: what was decided, why, and what else was considered
   ARCHITECTURE.md   target design: components, checkout flow, agent front door (Mermaid)
   LEGACY_ARCHITECTURE.md  legacy baseline: human-only checkout, all rules, no AI (Mermaid)
   ORDER_MODEL.md    Order fields, status lifecycle, Order store (in-memory cache now, persistent later)
