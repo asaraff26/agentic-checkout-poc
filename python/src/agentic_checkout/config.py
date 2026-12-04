@@ -3,8 +3,14 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from pathlib import Path
+
+from dotenv import load_dotenv
 
 from .domain import Version
+
+# python/.env (gitignored). Missing file: nothing is loaded.
+ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 
 @dataclass(frozen=True)
@@ -34,6 +40,12 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
+        """Settings from the environment, after loading python/.env (D-029).
+
+        Variables already set in the environment win over .env. Settings() built in code
+        (as the tests do) ignores both, so tests stay on the offline stub.
+        """
+        load_dotenv(ENV_FILE)
         return cls(
             version=Version(os.getenv("CHECKOUT_VERSION", "B").upper()),
             decision_backend=os.getenv("DECISION_BACKEND", "stub").lower(),

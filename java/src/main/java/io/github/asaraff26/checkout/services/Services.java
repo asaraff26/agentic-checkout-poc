@@ -64,10 +64,13 @@ public final class Services {
     }
 
     public static final class TaxEngine {
-        private static final Map<String, Double> RATES = Map.of("CA", 0.0725, "IL", 0.0625, "NY", 0.04, "TX", 0.0625);
+        // Rates in basis points (625 = 6.25%), so the math stays in whole numbers.
+        private static final Map<String, Long> RATES_BP = Map.of("CA", 725L, "IL", 625L, "NY", 400L, "TX", 625L);
+        private static final long DEFAULT_BP = 500;
 
+        /** Rounded down to the cent (D-025). Integer math: a double product can floor one cent low. */
         public long taxCents(long subtotalCents, Address shipTo) {
-            return Math.round(subtotalCents * RATES.getOrDefault(shipTo.region(), 0.05));
+            return Math.floorDiv(subtotalCents * RATES_BP.getOrDefault(shipTo.region(), DEFAULT_BP), 10_000L);
         }
     }
 

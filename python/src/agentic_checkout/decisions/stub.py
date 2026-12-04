@@ -64,10 +64,10 @@ def _answer(name: str, question: Question, facts: dict) -> Answer:
 class StubDecisionClient:
     name = "stub"
 
-    def ask(self, state: str, questions: dict[str, Question], facts: dict | None = None) -> DecisionResult:
+    def ask(self, state: str | dict, questions: dict[str, Question], facts: dict | None = None) -> DecisionResult:
         facts = facts or {}
         answers = {name: _answer(name, q, facts) for name, q in questions.items()}
-        tokens = estimate_tokens(state) + sum(
+        tokens = estimate_tokens(str(state)) + sum(
             estimate_tokens(q.instructions + str(q.criteria)) for q in questions.values()
         )
         return DecisionResult(answers=answers, usage=Usage(input_tokens=tokens), source=self.name)

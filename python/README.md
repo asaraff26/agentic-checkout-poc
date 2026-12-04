@@ -88,7 +88,7 @@ uvicorn agentic_checkout.app:app
 pytest tests/test_aws_emulator.py            # skipped when the emulator is not configured
 ```
 
-Configuration is by environment variable; see `.env.example`. To use Jev instead of the stub: `pip install -e ".[jev]"`, set `DECISION_BACKEND=jev` and `TYPESAFE_API_KEY`.
+Configuration is by environment variable; see `.env.example`. At startup the app also loads `python/.env` (copy `.env.example`; it's gitignored), and a variable already set in the shell wins. To use Jev instead of the stub: `pip install -e ".[jev]"`, then set `DECISION_BACKEND=jev` and `TYPESAFE_API_KEY` in `.env`. Tests build their settings in code, so they always use the stub.
 
 ## Measuring efficacy and tokens
 

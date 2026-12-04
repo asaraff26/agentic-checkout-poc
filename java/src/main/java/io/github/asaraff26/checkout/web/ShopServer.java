@@ -212,7 +212,7 @@ public final class ShopServer {
         signals.put("attempts_last_hour", 0);
         CheckoutRequest request = new CheckoutRequest(lines,
                 // Fixed demo shopper: an established account, so a normal order passes the fraud check.
-                new Customer("cus_web_demo", form.get("email"), 3, 400),
+                new Customer("cus_web_demo", form.get("email"), "Demo Shopper", "demo", 3, 400),
                 new PaymentMethod(form.get("card"), "4242"), address, address, Channel.HUMAN, signals, null, key);
 
         Order order;

@@ -58,6 +58,8 @@ class PaymentMethod(BaseModel):
 class Customer(BaseModel):
     id: str
     email: str
+    name: str = ""  # full name, e.g. "Priya Raman"
+    username: str = ""  # account sign-in name, e.g. "praman"
     order_count: int = 0
     account_age_days: int = 0
 

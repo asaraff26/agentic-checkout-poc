@@ -56,10 +56,13 @@ class FakePaymentGateway:
 
 
 class FlatTaxEngine:
-    RATES = {"CA": 0.0725, "IL": 0.0625, "NY": 0.04, "TX": 0.0625}
+    # Rates in basis points (625 = 6.25%), so the math stays in whole numbers.
+    RATES_BP = {"CA": 725, "IL": 625, "NY": 400, "TX": 625}
+    DEFAULT_BP = 500
 
     def tax_cents(self, subtotal_cents: int, ship_to: Address) -> int:
-        return round(subtotal_cents * self.RATES.get(ship_to.region, 0.05))
+        """Rounded down to the cent (D-025). Integer math: a float product can floor one cent low."""
+        return subtotal_cents * self.RATES_BP.get(ship_to.region, self.DEFAULT_BP) // 10_000
 
 
 class InMemoryInventory:

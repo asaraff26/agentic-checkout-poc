@@ -10,6 +10,7 @@ requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",
     "pydantic>=2.7",
+    "python-dotenv>=1.0",
     "uvicorn>=0.30",
 ]
 
@@ -18,7 +19,7 @@ dev = ["pytest>=8", "httpx>=0.27"]
 # DynamoDB stores for the local shop (STORE_BACKEND=dynamodb), e.g. on the AWS Emulator.
 aws = ["boto3>=1.35"]
 # Real decision model. Not needed for the offline stub.
-jev = ["typesafe-sdk", "python-dotenv"]
+jev = ["typesafe-sdk"]
 
 [project.scripts]
 checkout-sim = "agentic_checkout.simulate:main"

@@ -13,7 +13,8 @@ from agentic_checkout.services import CATALOG
 from agentic_checkout.simulate import run as simulate
 
 HOME = Address(line1="1 Main St", city="Naperville", region="IL", postal_code="60540")
-BUYER = Customer(id="cus_1", email="a@example.com", order_count=3, account_age_days=400)
+BUYER = Customer(id="cus_1", email="a@example.com", name="Priya Raman", username="praman",
+                 order_count=3, account_age_days=400)
 
 
 def request(**overrides) -> CheckoutRequest:
@@ -154,3 +155,15 @@ def test_simulation_scorecard():
     assert a["tokens_in_per_order"] == 0
     assert b["tokens_in_per_order"] > 0 and b["cost_per_order"] > 0
     assert 0 < b["agent_share"] < 1 and b["fraud_recall"] > 0.5
+
+
+def test_tax_rounds_down_to_the_cent():
+    """D-025: tax is rounded down. B-FR-02's TX order is an exact half cent ($83.625)."""
+    from agentic_checkout.services import FlatTaxEngine
+
+    tax = FlatTaxEngine()
+    austin = Address(line1="455 Oak Ave Apt 3B", city="Austin", region="TX", postal_code="78701")
+    naperville = Address(line1="1 Main St", city="Naperville", region="IL", postal_code="60540")
+    assert tax.tax_cents(133_800, austin) == 8_362  # $83.625 -> $83.62
+    assert tax.tax_cents(4_499, naperville) == 281  # LEG-HP-01: $2.811875 -> $2.81
+    assert tax.tax_cents(2_500, naperville) == 156  # B-FR-01: $1.5625 -> $1.56

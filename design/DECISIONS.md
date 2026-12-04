@@ -148,6 +148,78 @@ Newest entries go at the bottom. Entries D-001 to D-019 were written up on 2026-
 - **Alternatives considered:** `-Djavax.net.ssl.trustStore` in `JAVA_TOOL_OPTIONS` (the guide's approach).
 - **Affects:** `java/` AWS store.
 
+### D-020: Fraud check (step 2): AI answers narrow yes/no questions, code decides
+- **Date:** 2026-12-03 · **Where:** vscode · **Status:** Accepted
+- **Decision:** In version B, step 2 sends Jev a JSON object with more than the rules see (buyer name, username, email, account age, order count; billing and shipping address; cart lines; signals; channel) and asks several yes/no questions (Nouls) in one request. Code turns the probabilities into a verdict with the same three bands as the rules: under 0.3 approve, 0.3 to 0.7 external risk check (D-011), 0.7 or more decline. On timeout or error, the rules verdict is used.
+- **Why:** The first draft gave Jev only the rules' eight numbers, so at best it could copy the rules; the AI's value is reading what an `if` can't (does this identity fit one person, does this cart look like resale). It also had Jev pick the action, which breaks "AI never decides what runs next" and hides the thresholds inside the model. In fraud the uncertain middle band is a real answer (go to the external check), so low confidence is not a reason to fall back to the rules.
+- **Alternatives considered:** Keeping the `fraud_action` Choice (approve / review / decline), rejected for the reasons above; its "review" option also predated D-011. Falling back to the rules on any low-confidence answer.
+- **Affects:** `design/FRAUD_DECISION_DRAFT.md`, `design/tests/FRAUD_AI_APPROVE.md` (B-FR-01). Step 2 code in both implementations still has the old questions.
+
+### D-021: The fraud verdict uses an "any one fails" gate over the specific questions
+- **Date:** 2026-12-04 · **Where:** vscode · **Status:** Accepted
+- **Decision:** The gate questions are `identity_mismatch`, `resale_cart`, `address_risk`, plus `agent_off_intent` for agent orders only. Any of them at 0.7 or more → decline; otherwise any from 0.3 to 0.7 → external check; all under 0.3 → approve. The broad `fraudulent` question is still asked and logged, but does not gate.
+- **Why:** First live run (jev-1.14.0, two orders, two runs each): the specific questions separated an honest traveler from clear fraud cleanly (at most 0.09 vs at least 0.73), while `fraudulent` put the traveler at 0.52, which would send an honest order to the paid external check. Each specific question names a distinct fraud pattern, and one clear pattern is enough to act on.
+- **Alternatives considered:** Gating on `fraudulent` alone (weak separation). A weighted average of the questions (a clean identity would dilute an obvious resale cart). Still to check in the eval: one high answer alone (a real buyer of two laptops as gifts) may decline too often; if so, a single high answer goes to the external check instead.
+- **Affects:** `design/FRAUD_DECISION_DRAFT.md`, `article/fraud-decision.md`.
+
+### D-022: Customer gets name and username
+- **Date:** 2026-12-04 · **Where:** vscode · **Status:** Accepted
+- **Decision:** `Customer` has `name` and `username` in both implementations. In Python both default to empty, so existing JSON requests still parse.
+- **Why:** The fraud question `identity_mismatch` (D-020) judges whether name, username, email and addresses fit one person; without them there is nothing to judge.
+- **Alternatives considered:** None.
+- **Affects:** `design/ORDER_MODEL.md`, the domain model, test data and the web shop's demo shopper in both implementations.
+
+### D-023: Jev client is pinned, has a short timeout and no retries; tests use the stub
+- **Date:** 2026-12-04 · **Where:** vscode · **Status:** Accepted
+- **Decision:** The Python Jev client pins `jev-1.14.0`, sets a per-request timeout and makes no retries, and reads `TYPESAFE_API_KEY` from the gitignored `python/.env`. Automated tests keep using the offline stub; live Jev is for the eval and smoke tests. The Java Jev client is still a placeholder (it throws, so step 2 falls back to the rules).
+- **Why:** Thresholds are tuned against one model version, and the `jev-latest` alias moves. Step 2 is on the critical path: a late AI answer is worth less than the rules answer now, and the SDK's default retry window is 30 seconds. The stub keeps tests free, keyless and deterministic; its numbers mean nothing for the scorecard, so the eval must use the real model. Measured: about 80 to 90 ms per call after the first, about 900 input tokens (output tokens are not billed).
+- **Alternatives considered:** `jev-latest`; the SDK's default retries; running tests against live Jev (cost, a key in CI, and flaky results).
+- **Affects:** `python/src/agentic_checkout/decisions/` (`jev.py`, and `base.py` / `stub.py` now accept a JSON object as state).
+
+### D-024: Tests use a scripted stub for the external risk check
+- **Date:** 2026-12-04 · **Where:** vscode · **Status:** Accepted
+- **Decision:** The external risk service (D-011) gets an in-memory stub that answers `pass`, `fail` or `unavailable` as a test sets it, and records each call with the order ID and the gate question that triggered it. First used by B-FR-02 (`design/tests/FRAUD_AI_EXTERNAL_CHECK.md`), a gift shipment where `address_risk` was 0.61 to 0.62 on live Jev while the rules scored 0.
+- **Why:** The middle band of the fraud decision (D-021) needs something to call, and the real service (e.g. LexisNexis ThreatMetrix) isn't available to the POC. Scripting all three answers lets each branch of D-011 be tested on its own.
+- **Alternatives considered:** Keeping the orchestrator's "held for human review" path (removed by D-011). A stub that always passes (couldn't test the decline branches).
+- **Affects:** `design/tests/FRAUD_AI_EXTERNAL_CHECK.md`; services and orchestrator in both implementations (not built yet).
+
+### D-025: Tax is rounded down to the cent
+- **Date:** 2026-12-04 · **Where:** vscode · **Status:** Accepted
+- **Decision:** Both implementations round tax down (floor) to the cent, computing in whole numbers: rates are stored in basis points (6.25% = 625) and tax = subtotal × rate ÷ 10,000, rounded down.
+- **Why:** The implementations disagreed on an exact half cent (6.25% of $1,338.00 = $83.625): Java's `Math.round` gave $83.63, Python's `round()` gave $83.62. One rule for both. Integer math because flooring a floating-point product can land one cent low (0.29 × 100 is 28.999… in floating point).
+- **Alternatives considered:** Round half up (Java's old behavior); round half to even (Python's old behavior).
+- **Affects:** Tax engine in both implementations, a half-cent test in both, `design/tests/` (LEG-HP-01 and B-FR-01 amounts unchanged; B-FR-02 total $1,421.62).
+
+### D-026: AI decides the fraud verdict on its own
+- **Date:** 2026-12-04 · **Where:** vscode · **Status:** Accepted
+- **Decision:** In version B the fraud verdict comes from the AI gate (D-021) alone. The rules verdict is still computed and logged, and is used only when Jev times out or errors (D-020).
+- **Why:** The point of the POC is to measure what the AI does; capping it by the rules would mix the two and blur the eval. The external risk check (D-011) already backs up the uncertain middle band.
+- **Alternatives considered (kept as possibilities if the eval shows a need):** The AI may move the rules verdict by at most one band (a rules decline can become an external check but never an approve, and the other way round); limits the damage from one bad answer. The AI may only add risk (it can turn an approve into a check or decline, never the reverse); safest, but gives up the AI's main gain of approving real shoppers the rules flag, like the traveler in B-FR-01.
+- **Affects:** `design/FRAUD_DECISION_DRAFT.md`.
+
+### D-027: Fraud eval set is built a few cases at a time
+- **Date:** 2026-12-04 · **Where:** vscode · **Status:** Accepted
+- **Decision:** The labeled fraud eval set grows incrementally (the owner adds cases most days) in `design/evals/FRAUD_EVAL_SET.md`, instead of being generated in one go. Each case has an ID, the date added, the order, and the true label (fraud or legit).
+- **Why:** Good cases, especially the ones the rules get wrong, take thought to write; a large generated set would mostly repeat easy cases. Live runs already turned up useful ones (B-FR-01, B-FR-02, the two-laptop gift buyer).
+- **Alternatives considered:** Generating about 200 synthetic orders at once (the original plan in the draft).
+- **Affects:** `design/evals/FRAUD_EVAL_SET.md`, `design/FRAUD_DECISION_DRAFT.md`.
+
+### D-028: Sending buyer details to Jev is accepted for the POC; production privacy deferred
+- **Date:** 2026-12-04 · **Where:** vscode · **Status:** Accepted
+- **Decision:** Names, emails and addresses go to Jev as-is. The POC uses only synthetic data, so this is acceptable; a data processing agreement or masking is a production concern, not a priority for the prototype.
+- **Why:** Noted, low priority for the prototype.
+- **Alternatives considered:** Masking now (e.g. send the email domain and a "looks random" flag instead of the address).
+- **Affects:** `design/FRAUD_DECISION_DRAFT.md`.
+
+### D-029: The Python app loads python/.env at startup
+- **Date:** 2026-12-04 · **Where:** vscode · **Status:** Accepted
+- **Decision:** `Settings.from_env()` loads `python/.env` before reading the environment; a variable already set in the shell wins. `python-dotenv` becomes a core dependency. Settings built in code (the tests) ignore both, so tests stay on the offline stub (D-023).
+- **Why:** Setting `DECISION_BACKEND=jev` in `.env` had no effect: only the Jev client loaded `.env`, and only for the API key. One file to switch backends is what the owner expected.
+- **Alternatives considered:** Exporting the variables in the shell each time; making the tests follow `.env` (they would start making paid calls and stop being deterministic). A one-off run of the tests against live Jev (19 calls, all passing; step 8's re-rank scores fell below the 0.6 confidence cut 10 times in 29) used a throwaway pytest plugin instead.
+- **Affects:** `python/src/agentic_checkout/config.py`, `decisions/jev.py`, `pyproject.toml`, `python/README.md`. The Java side does not load `java/.env` yet.
+
 ## Open items noticed while writing this log
+
+- ~~**Tax rounding differs between the implementations.**~~ Resolved by D-025. On an exact half cent (6.25% of $1,338.00 = $83.625), Java's `Math.round` gave $83.63 (half up) and Python's `round()` gave $83.62 (half to even).
 
 - `design/LOCAL_SHOP.md` (Rules) says a non-US IP country makes the fraud check "hold or decline" the order. Since D-011 there is no hold: an unclear score goes to the external risk check. The doc (and the code it describes) should follow D-011.

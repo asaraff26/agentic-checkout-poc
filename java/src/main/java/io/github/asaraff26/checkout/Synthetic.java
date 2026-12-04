@@ -58,7 +58,7 @@ public final class Synthetic {
                     .toList();
 
             boolean risky = fraud ? rng.nextDouble() < 0.8 : rng.nextDouble() < 0.03;
-            Customer customer = new Customer("cus_" + i, "user" + i + "@example.com",
+            Customer customer = new Customer("cus_" + i, "user" + i + "@example.com", "User " + i, "user" + i,
                     risky ? 0 : rng.nextInt(13), risky ? rng.nextInt(6) : 10 + rng.nextInt(890));
             Map<String, Object> signals = Map.of(
                     "ip_country", risky ? RISKY_COUNTRIES[rng.nextInt(RISKY_COUNTRIES.length)] : "US",

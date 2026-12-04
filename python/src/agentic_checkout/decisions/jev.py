@@ -1,38 +1,43 @@
 """Jev (TypeSafe) decision client.
 
-NOT YET RUN against the live API. It follows the call shape in the project's
-jev_sample_sdk.py: client.system_one(model, state, questions) with Noul / Choice / Score
-questions, answers under response.answers[name], and token counts under response.usage.
-Check the answer field names on the first real call.
+Calls client.system_one(state, questions) with Noul / Choice / Score questions. Answers are
+under response.answers[name] and token counts under response.usage (typesafe-sdk 0.7.x).
 
-Setup: pip install -e ".[jev]" and set TYPESAFE_API_KEY.
+Setup: pip install -e ".[jev]" and put TYPESAFE_API_KEY in python/.env (see .env.example).
 """
 from __future__ import annotations
 
 import json
 
+from ..config import ENV_FILE
 from .base import Answer, DecisionResult, Kind, Question, Usage
 
 
 class JevDecisionClient:
     name = "jev"
 
-    def __init__(self, model: str = "jev-latest") -> None:
+    # Pinned, not "jev-latest": thresholds are tuned against one model version, and the alias moves.
+    MODEL = "jev-1.14.0"
+
+    def __init__(self, model: str = MODEL, timeout_s: float = 1.0) -> None:
         try:
-            from typesafe_sdk import Choice, Noul, Score, TypeSafeClient
+            from dotenv import load_dotenv
+            from typesafe_sdk import Choice, Noul, RetryPolicy, Score, TypeSafeClient
         except ImportError as err:  # pragma: no cover
             raise RuntimeError('Jev backend needs: pip install -e ".[jev]"') from err
+        load_dotenv(ENV_FILE)  # TYPESAFE_API_KEY, also when the client is built without Settings.from_env()
         self._types = {Kind.NOUL: Noul, Kind.CHOICE: Choice, Kind.SCORE: Score}
-        self._client = TypeSafeClient()  # created once; reads TYPESAFE_API_KEY
-        self._model = model
+        # timeout_s is the per-request HTTP limit. No retries: on the critical path a slow answer
+        # is worth less than the rules answer right away, so the caller falls back instead.
+        self._client = TypeSafeClient(model=model, timeout=timeout_s, retry=RetryPolicy(max_retries=0))
+        self.model = model
 
-    def ask(self, state: str, questions: dict[str, Question], facts: dict | None = None) -> DecisionResult:
+    def ask(self, state: str | dict, questions: dict[str, Question], facts: dict | None = None) -> DecisionResult:
         sdk_questions = {
             name: self._types[q.kind](instructions=q.instructions, criteria=q.criteria)
             for name, q in questions.items()
         }
-        # TODO: pass a request timeout once the SDK option is confirmed; step 2 is on the critical path.
-        response = self._client.system_one(model=self._model, state=state, questions=sdk_questions)
+        response = self._client.system_one(state=state, questions=sdk_questions)
         raw = json.loads(response.model_dump_json())["answers"]
         answers = {name: self._parse(questions[name], raw[name]) for name in questions}
         usage = Usage(response.usage.input_tokens, response.usage.output_tokens)

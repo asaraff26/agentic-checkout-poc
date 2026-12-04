@@ -1,6 +1,6 @@
 """The decision-task contract.
 
-A step that needs judgment sends one state (plain text) plus named, typed questions
+A step that needs judgment sends one state (plain text or a JSON object) plus named, typed questions
 and gets typed answers back. This mirrors Jev's system_one(state, questions) call,
 so any model that can answer the three question types can sit behind it.
 """
@@ -49,7 +49,7 @@ class DecisionClient(Protocol):
 
     def ask(
         self,
-        state: str,
+        state: str | dict,
         questions: dict[str, Question],
         facts: dict | None = None,
     ) -> DecisionResult:

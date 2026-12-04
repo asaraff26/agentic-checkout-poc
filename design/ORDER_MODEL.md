@@ -51,6 +51,8 @@ erDiagram
     CUSTOMER {
         string id PK
         string email
+        string name
+        string username
         int order_count
         int account_age_days
     }

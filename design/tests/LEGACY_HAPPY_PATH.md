@@ -36,7 +36,7 @@ Feature: Legacy human checkout (Version A)
 |---|---|---|
 | 1 Checkout | Order draft created; subtotal **$44.99** | 2500 + 1999 cents; cart valid; channel is human (web portal) |
 | 2 Eligibility + fraud | Eligible; risk score **0**, verdict **approve** | Token present; $44.99 under the order limit; IP country = billing country, 0 recent attempts, account is not new |
-| 3 Tax + address | Tax **$2.81**; total **$47.80**; address **match** | IL rate 6.25% of $44.99 = $2.81 (rounded); billing and shipping postal codes are equal |
+| 3 Tax + address | Tax **$2.81**; total **$47.80**; address **match** | IL rate 6.25% of $44.99 = $2.811875, rounded down to $2.81 (D-025); billing and shipping postal codes are equal |
 | 4 Charge | One charge of **$47.80**; a charge ID is returned | Exactly once, keyed on the order |
 | 5 Entitlements | Entitlement granted for **SKU-PLAN** only | Only the subscription item creates an entitlement |
 | 6 Routing, inventory + shipment | Routing **standard**, warehouse **WH-CENTRAL**; stock reduced by 1 for each item; shipment booked with a carrier and an expected delivery date | No fragile or hazmat items; all in stock |

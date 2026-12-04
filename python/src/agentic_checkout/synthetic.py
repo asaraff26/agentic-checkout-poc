@@ -33,7 +33,7 @@ def make_orders(n: int, settings: Settings, seed: int = 7, agent_share: float = 
         ]
         risky = is_fraud and rng.random() < 0.8 or (not is_fraud and rng.random() < 0.03)
         customer = Customer(
-            id=f"cus_{i}", email=f"user{i}@example.com",
+            id=f"cus_{i}", email=f"user{i}@example.com", name=f"User {i}", username=f"user{i}",
             order_count=0 if risky else rng.randint(0, 12),
             account_age_days=rng.randint(0, 5) if risky else rng.randint(10, 900),
         )

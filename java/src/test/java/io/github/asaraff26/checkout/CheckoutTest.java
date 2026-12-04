@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CheckoutTest {
     private static final Address HOME = new Address("1 Main St", "Naperville", "IL", "60540", "US");
-    private static final Customer BUYER = new Customer("cus_1", "a@example.com", 3, 400);
+    private static final Customer BUYER = new Customer("cus_1", "a@example.com", "Priya Raman", "praman", 3, 400);
     private static final Settings A = Settings.defaults().withVersion(Version.A);
     private static final Settings B = Settings.defaults().withVersion(Version.B);
 
@@ -179,5 +179,15 @@ class CheckoutTest {
         assertTrue(b.tokensInPerOrder() > 0 && b.costPerOrder() > 0);
         assertTrue(b.agentShare() > 0 && b.agentShare() < 1);
         assertTrue(b.fraudRecall() > 0.5);
+    }
+
+    @Test
+    void taxRoundsDownToTheCent() {
+        // D-025: tax is rounded down. B-FR-02's TX order is an exact half cent ($83.625).
+        var tax = new Services.TaxEngine();
+        var austin = new Address("455 Oak Ave Apt 3B", "Austin", "TX", "78701", "US");
+        assertEquals(8_362, tax.taxCents(133_800, austin)); // $83.625 -> $83.62
+        assertEquals(281, tax.taxCents(4_499, HOME));        // LEG-HP-01: $2.811875 -> $2.81
+        assertEquals(156, tax.taxCents(2_500, HOME));        // B-FR-01: $1.5625 -> $1.56
     }
 }

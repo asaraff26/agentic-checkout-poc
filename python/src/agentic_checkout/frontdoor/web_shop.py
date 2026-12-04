@@ -107,7 +107,8 @@ def router(orchestrator: CheckoutOrchestrator, carts: CartStore | None = None,
         checkout_request = CheckoutRequest(
             lines=lines,
             # Fixed demo shopper: an established account, so a normal order passes the fraud check.
-            customer=Customer(id="cus_web_demo", email=form["email"], order_count=3, account_age_days=400),
+            customer=Customer(id="cus_web_demo", email=form["email"], name="Demo Shopper", username="demo",
+                              order_count=3, account_age_days=400),
             payment_method=PaymentMethod(token=form["card"]),
             shipping_address=address,
             billing_address=address,
