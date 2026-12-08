@@ -2,7 +2,12 @@
 
 This repo is a POC and the material for an article: converting a legacy 8-step e-commerce checkout into an AI-native one, and using AI only where it earns its place (accuracy, latency, cost). Work on it happens in more than one Claude session (claude.ai chat and Claude Code in VS Code), so **the repo is the shared memory**. Anything that matters must end up in a file here, not only in a conversation.
 
-This is `asaraff26/agentic-checkout-poc`, the repo that goes public. It started on 2026-12-08 from a history-rewritten copy of the private `asaraff26/agentic-checkout`, which is kept as it is (private, not archived) with pull requests #1 to #10 and their discussions (D-033). The two repos have different commit histories, so changes can't be pulled from one into the other; new work for the public prototype goes here.
+There are two repos with the same files (D-033, D-034):
+
+- **`asaraff26/agentic-checkout`** (private): where the work happens. Branches and pull requests go here.
+- **`asaraff26/agentic-checkout-poc`** (public): the published copy. It changes only through a publish pull request made with `scripts/publish-to-public.sh`, when the owner is satisfied with the private repo's `main`. Don't start work there.
+
+Their commit histories differ (the public one was rewritten to drop a personal email), so changes move as files, never as commits or merges.
 
 ## Read first
 

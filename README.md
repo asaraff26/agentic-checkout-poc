@@ -22,7 +22,7 @@ article/                   the companion article: Substack and LinkedIn editions
 java/                      Java 25, Maven, no runtime dependencies, JUnit 5
 python/                    Python 3.11+, FastAPI, pydantic, pytest
 web/shop.html              the local shop page, served by both implementations
-scripts/                   AWS Emulator environment, tmux dev layout
+scripts/                   AWS Emulator environment, tmux dev layout, publish to the public repo
 CLAUDE.md                  working rules for the AI assistants that helped build this repo
 ```
 
