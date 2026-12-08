@@ -2,11 +2,11 @@
 
 *Agents in the Wild, Part 2: turning a legacy checkout into an AI-native one, and what it costs.*
 
-> Draft, copied from the working doc on 2026-12-07. The working doc is where edits happen; this file is the repo copy. The fraud-gate picture in the working doc is reproduced here as a Mermaid diagram.
+> Substack edition, copied from the working doc on 2026-12-07. The working doc is where edits happen; this file is the repo copy. The fraud-gate picture in the working doc is reproduced here as a Mermaid diagram. Shorter editions: [LinkedIn article](part2-linkedin-article.md), [LinkedIn post](part2-linkedin-post.md).
 
 ## Where Part 1 left off
 
-In Part 1, I went looking for AI agents running inside core business transactions and found very few. The ones with real numbers behind them sat in back-office work, such as claims and customer support, not in the flow a customer actually touches.
+In [Part 1](https://trymakesense.substack.com/p/agents-in-the-wild-whats-really-running), I went looking for AI agents running inside core business transactions and found very few. The ones with real numbers behind them sat in back-office work, such as claims and customer support, not in the flow a customer actually touches.
 
 So in Part 2, I build one. I take a legacy e-commerce checkout, the kind a software architect owns, and try to make it AI-native one step at a time, keeping score as I go.
 
@@ -25,7 +25,7 @@ I choose the homegrown solution, for three reasons: third-party licensing and us
 Now imagine a migration assistant (the big cloud vendors already offer tools like this for cloud migration, if not yet for AI) that crawls the monolith's code and architecture and comes back with a plan for checkout: eight steps, each with a first verdict on whether AI belongs there.
 
 | # | Step | What it does | First verdict |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | 1 | Checkout | Turns the cart into an order | Code. The front door is decided by channel, not guessed |
 | 2 | Eligibility and fraud | Checks the payment can be used and scores fraud risk | Hybrid. Hard checks stay code; fraud risk is a judgment |
 | 3 | Tax and address | Calculates tax, checks the address | Code, with AI for the rare unclear address |
@@ -59,16 +59,16 @@ The design is written as diagrams in the repo, with a design-level test for each
 
 ## The scorecard: AI has to earn its place
 
-Version B adds AI to the same checkout, but only where it beats the legacy rule. One rule from the architecture holds throughout: **AI never decides what runs next.** It answers typed questions inside a step, code makes the decision, and every answer has a rules fallback.
+Version B adds AI to the same checkout, but only where it beats the legacy rule. One rule from the architecture holds throughout: **AI never decides what runs next.** It only answers questions inside a step; code makes the decision, and if the AI fails, the old rule decides.
 
 Every candidate step goes through the same scorecard:
 
 | Criterion | Passes when |
-| --- | --- |
-| Accuracy | A labeled offline test set, run against both the AI and the legacy rule, shows the AI winning by a set margin |
-| Cost per task | Cost per call, rolled up to cost per order and projected to expected volume, stays below the value the step adds |
+|---|---|
+| Accuracy | On test orders where the right answer is known, the AI beats the old rule by a clear margin |
+| Cost per task | The AI cost per order, times the expected number of orders, stays below what the step is worth |
 | Total cost | Tokens plus everything around them (extra services, guardrails, monitoring) still stays below that value |
-| Latency | The time AI adds fits the step's budget: tight on the critical path (steps 2 and 6), looser after the order is confirmed (steps 7 and 8) |
+| Latency | The time AI adds fits the step's budget: tight while the shopper is waiting (steps 2 and 6), looser after the order is confirmed (steps 7 and 8) |
 | Model choice | The smallest, cheapest model (fixed for now; a model router such as OpenRouter could choose it later) that passes the accuracy bar is used |
 | Failure behavior | A timeout, error or low confidence falls back to the legacy rule, with no new error paths for the shopper |
 
@@ -85,7 +85,7 @@ The fraud check is where AI is most likely to earn its place, so it went first.
 Version A's step 2 adds up a score from a few rules:
 
 | Rule | Points |
-| --- | --- |
+|---|---|
 | IP country differs from billing country | +40 |
 | 3 or more checkout attempts in the last hour | +40 |
 | Account under 7 days old and order over $500 | +30 |
@@ -95,11 +95,11 @@ Under 40 is approved, 40 to 69 goes to the paid external risk check, and 70 or m
 
 Rules like these are cheap, fast and easy to audit. They're also blunt. A loyal customer ordering a T-shirt from a hotel in Paris scores 40 and pays for an external check. A fraudster on a day-old account, with a US IP and one checkout attempt, ships four laptops to a freight forwarder: only the new-account rule fires, the score is 30, and the order sails through.
 
-The model is Jev from TypeSafe, a "System One" model (introduced in an earlier article in this series). It doesn't generate text. It returns typed answers: a probability for a yes/no question, a pick from a list, or a position on a scale.
+The model is Jev from TypeSafe, a "System One" model (introduced in [an earlier article in this series](https://substack.com/home/post/p-219376175)). It doesn't generate text. It returns typed answers: a probability for a yes/no question, a pick from a list, or a position on a scale.
 
 ### Three mistakes in the first draft
 
-1. **The AI saw only what the rules saw.** Its input was the rules' eight numbers, so at best it could copy them. The point of AI is reading what an `if` statement can't: whether a name, username and email look like one real person, whether a cart looks like a resale haul, whether an address looks like a freight forwarder.
+1. **The AI saw only what the rules saw.** Its input was the rules' eight numbers, so at best it could copy them. The point of AI is to read what a fixed rule can't: whether a name, username and email look like one real person, whether a cart looks like a resale haul, whether an address looks like a freight forwarder.
 2. **The AI chose the action.** A question asked Jev to pick approve, review or decline. That breaks "AI never decides what runs next", and it hides the thresholds inside the model, where nobody can tune them or explain them to an auditor.
 3. **"Unsure" was treated as "failed".** The step fell back to the rules whenever confidence was low. In fraud, the uncertain middle is a real answer: it means "run the external check".
 
@@ -108,21 +108,21 @@ The model is Jev from TypeSafe, a "System One" model (introduced in an earlier a
 The model now gets more than the rules see: the buyer's name, username, email, account age and order history, both addresses, the cart lines, the risk signals and the channel. It answers narrow yes/no questions in one request, evaluated in parallel:
 
 | Question | True means |
-| --- | --- |
+|---|---|
 | `identity_mismatch` | Name, username, email and addresses don't look like one real person |
 | `resale_cart` | High-value, easy-to-resell items, or multiples of one |
 | `address_risk` | Suspicious shipping destination, such as a freight forwarder |
 | `agent_off_intent` | For agent orders: the cart doesn't fit the purpose the human approved |
 | `fraudulent` | Stolen card or taken-over account, overall |
 
-Code turns the probabilities into a verdict, using the same three bands as the rules: under 0.3 approve, 0.3 to 0.7 external check, 0.7 or more decline. If Jev times out or errors, the rules decide. There are no retries: on the critical path, a late AI answer is worth less than an immediate rules answer.
+Code turns the probabilities into a verdict, using the same three bands as the rules: under 0.3 approve, 0.3 to 0.7 external check, 0.7 or more decline. If Jev times out or errors, the rules decide. There are no retries: while the shopper waits, a late AI answer is worth less than an instant answer from the rules.
 
 ### What the first live run showed
 
 Two orders, each sent twice to Jev (`jev-1.14.0`): an honest traveler (a 400-day-old account, one $25 T-shirt shipped home, IP in France) and clear fraud (a one-day-old account with a random username and a throwaway email, four laptops to a freight forwarder).
 
 | Order | `fraudulent` | `identity_mismatch` | `resale_cart` | `address_risk` |
-| --- | --- | --- | --- | --- |
+|---|---|---|---|---|
 | Traveler | 0.51 to 0.52 | 0.09 | 0.04 to 0.05 | 0.03 |
 | Clear fraud | 0.71 to 0.75 | 0.85 | 0.73 to 0.74 | 0.88 |
 
@@ -148,11 +148,11 @@ flowchart LR
 
 Jev answers the questions; code reads the highest answer and picks one of three outcomes. If Jev is slow or down, the legacy rules decide.
 
-`fraudulent` is still asked and logged, but it doesn't decide. An "any one fails" gate beats a weighted average here: each question names a distinct fraud pattern, and one clear pattern is enough to act on, while an average would let a clean identity dilute an obvious resale cart.
+`fraudulent` is still asked and logged, but it doesn't decide. Acting on any single red flag works better here than averaging the answers: each question looks for a different kind of fraud, and one clear sign is enough to act on. An average would let a clean identity hide an obvious resale cart.
 
 On the live run, the traveler's highest answer is 0.09, so he's approved with no paid check. The fraud order's is 0.88, so it's declined. And in a later run, a 20-day-old account shipping a laptop to another state scored 0.61 on `address_risk` and went to the external check, where the rules had scored it 0 and would have waved it through. Here the AI is more careful than the rules, not less.
 
-The AI decides the verdict on its own; the rules verdict is computed and logged, but only used if Jev fails. Capping the AI with the rules would blur what the evaluation measures, and the external check already backs up the uncertain middle.
+The AI decides the verdict on its own; the rules verdict is computed and logged, but only used if Jev fails. Letting the rules overrule the AI would make it hard to tell how good the AI really is, and the external check already backs up the uncertain middle.
 
 ### Still open
 
@@ -166,23 +166,38 @@ It didn't survive review. An address lookup API answers that question determinis
 
 It's the least exciting result in this article and maybe the most useful. The cheapest AI is the one you don't call, and sometimes the right answer to "could this be agentic?" is "a normal API already does this".
 
+## Step 8: recommendations, where the legacy already uses machine learning
+
+Recommendations were "AI" long before large language models. Today's checkout already has a custom recommender. It looks at what the shopper bought before, what other shoppers bought together and what's in stock, and suggests things like "people who bought X also bought Y". So for step 8 the question is narrower: can a general-purpose AI model pick better suggestions than the recommender already does?
+
+The plan keeps the same split as the fraud check: AI judges, code decides.
+
+- **The recommender picks the candidates.** It proposes about five products that could go with this order.
+- **The AI ranks them.** For each candidate it answers one question, "how well does this product fit this order?", on a scale. The best four are shown on the confirmation page.
+- **Code keeps the business rules.** Only items in stock, nothing the shopper just bought, no restricted pairings, and any promotion or margin rules.
+
+*Where could AI actually beat the recommender*? With shoppers and products that have no history. The recommender learns from past purchases, so a first-time shopper or a brand-new product gets generic suggestions. An AI model can reason from what the items are, for example that a laptop goes with a case and a mouse, without any purchase history. So the likely verdict is hybrid: the recommender for known shoppers and products, AI for new ones.
+
+Proving it is harder than for fraud. Whether shoppers click and buy can only be measured with real shoppers, which a prototype doesn't have. So the test is offline: made-up orders where we know what the shopper bought next, checking how often that item lands in the top four, the AI's ranking against the recommender's own. The first signal is mixed: in one test run, the AI wasn't confident enough to use in 10 of 29 calls, so the recommender's order was kept.
+
+Cost works differently too. Step 8 runs after the order is confirmed, so speed barely matters. But it runs on every order, and the AI answers one question per candidate, so more candidates means more tokens. Keeping the shortlist to about five keeps that cost down.
+
 ## What it costs
 
 The fraud check is cheap to run. Measured on the live runs, each Jev call used about 900 input tokens and took 80 to 90 ms once warm (190 ms on the first, cold call). Output tokens aren't billed. At the $0.042 per million input tokens used in the Jev article, that's about $0.00004 per order, or roughly $38 per million orders.
 
 The bigger saving may be the calls it avoids. Every borderline order the rules send to the paid external risk service costs money and adds a delay; the traveler in the test is one the AI approves outright.
 
-**A note on what these numbers leave out.** This prototype uses a one-time offline evaluation against the legacy rules. Continuous evaluation after launch, production guardrails and observability are deliberately out of scope, and so is the cost of the external risk service. Tokens are often only a fraction of what AI really costs to run, so treat every figure here as a lower bound.
+**A note on what these numbers leave out.** This prototype uses a one-time offline evaluation against the legacy rules. Continuous evaluation after launch, production safety checks and monitoring are deliberately out of scope, and so is the cost of the external risk service. Tokens are often only a fraction of what AI really costs to run (the rest goes to hosting the model, keeping a log of every AI decision, re-testing whenever the model or prompt changes, safety checks and monitoring), so treat every figure here as a lower bound.
 
 ## How it was built
 
-The prototype is one repository with three parts: the design, a Java implementation and a Python implementation. The design is the source of truth. Diagrams are written as text (Mermaid) so every change shows up as a readable diff, and every change goes through a pull request that I review before it lands.
+The prototype is one repository with three parts: the design, a Java implementation and a Python implementation. The design is the source of truth. Diagrams are written as text (Mermaid) so every change shows up line by line, like a code change, and every change goes through a pull request that I review before it lands.
 
 I worked with two AI assistants at once: one in a chat window for design and reasoning, and a coding agent inside my editor for implementation and live tests. Neither can see the other's conversation, so the repository became their shared memory. A decision log in the repo records every decision, why it was made, what else was considered, and which session made it. It holds 29 entries so far, and most of the reasoning in this article comes straight from it.
 
-Two habits paid off more than I expected:
+One simple strategy paid off more than I expected:
 
-- **Write exact expected values before writing test code.** Spelling out the totals for one test showed that the Java and Python versions rounded a half cent differently ($83.625 became $83.62 in one, $83.63 in the other). Both now round down, using whole-number math.
 - **Measure early.** One cheap live run reversed a design choice, gating on the broad fraud question, before any code depended on it.
 
 ## Takeaways so far
@@ -195,6 +210,8 @@ Two habits paid off more than I expected:
 6. **Sometimes the answer is no AI.** An address lookup API beat a model for step 3.
 7. **Token cost is a lower bound.** Evals, guardrails, monitoring and the services around the model cost real money too.
 
-## What's next
+## Version B's verdict, and what's next
 
-Two of the eight steps are settled: fraud is a hybrid where AI earns its place, and the address check needs no AI. Next come recommendations (step 8), the strongest remaining candidate, then routing exceptions, the confirmation email and the optional "find savings" step, each through the same scorecard. Early signs for recommendations are mixed: in one test run, the model's re-ranking scores fell below the confidence cut-off in 10 of 29 calls. After that comes the agent front door, where AI shopping agents check out through ACP and AP2, and the evaluation set grows until the numbers mean something.
+That is where Version B ends. After each step went through the same scorecard, AI earned a place in only a few cases, and always as a hybrid with the rules as the fallback. The fraud check (step 2) is one. Recommendations (step 8) are likely another, but only for new shoppers and new products, where the existing recommender has no history to learn from; the offline test still has to confirm it. Everything else is better served by rules and plain code, which are cheaper, faster and easier to audit. The address check, for example, uses a lookup API.
+
+Version C turns the question around. Instead of adding AI one step at a time, an agent runs all eight steps, with the existing code wrapped around it as its harness: the agent proposes each move, and the harness checks it, carries it out, and falls back to the rules when needed. The test is whether that can match Version B on the same scorecard. After that comes the agent front door, where AI shopping agents check out through ACP and AP2, and the evaluation (or evals) keeps growing until the numbers mean something.

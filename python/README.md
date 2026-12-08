@@ -11,7 +11,7 @@ For each step of a checkout, does AI earn its place, and what does it cost per o
 | Version | What it is | State |
 |---|---|---|
 | A | Baseline: the 8 steps as plain code, no AI | Runs |
-| B | Same deterministic orchestrator, AI only as typed decision tasks at the judgment points | Runs (offline stub; Jev client written but not yet run live) |
+| B | Same deterministic orchestrator, AI only as typed decision tasks at the judgment points | Runs (offline stub by default; Jev client run live on the fraud and recommendation questions) |
 | C | A full LLM agent drives the whole checkout | Placeholder (`full_agent.py`) |
 | D | Agent front door: an AI shopping agent checks out over ACP sessions with AP2 mandates | Runs (simplified protocol shapes) |
 
@@ -98,13 +98,13 @@ With the stub backend the token counts are estimates and the "AI" answers are ru
 
 ## Limits and next steps
 
-1. Run `JevDecisionClient` against the live API; confirm answer field names and add a request timeout.
+1. Regenerate the steps from the current design: the fraud gate (D-021) with the external risk check (D-011) in place of human review, and the address lookup API for step 3. See "Where the code is behind the design" in the top-level README.
 2. Replace the fake payment gateway with a processor's test mode (test cards only).
 3. Align `agent_acp.py` with the ACP spec snapshot being targeted, and `ap2.py` with real AP2 mandates (verifiable credentials, Payment Mandate on the charge).
-4. Human review queue for the "review" verdict; async email retry; parallel routing and inventory.
-5. Build version C on a small sample for the cost contrast.
+4. Async email retry; parallel routing and inventory.
+5. Build version C (an agent running all eight steps inside a harness of the existing code) on a small sample for the cost contrast.
 6. Richer synthetic data and a held-out labeled fraud set.
 
 ## License
 
-TBD
+[MIT](../LICENSE).

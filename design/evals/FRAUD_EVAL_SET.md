@@ -6,7 +6,7 @@ Labeled orders for the one-time offline eval of the fraud decision (D-016, D-020
 
 ## How to add a case
 
-Add a row at the bottom with the next ID. Describe the order in enough detail to rebuild it (buyer, addresses, cart, signals, channel); a runner will turn the rows into JSON later. Test data only: no real people, card numbers or addresses.
+Add a row at the bottom with the next ID. Describe the order in enough detail to rebuild it (buyer, addresses, cart, signals, channel); a runner will turn the rows into JSON later. Test data only: no real people, card numbers or addresses. Every name, username and email below is invented for these tests, including the ones on real email domains (kept as written so the recorded scores still match their inputs); street addresses are illustrative.
 
 ## Cases
 

@@ -1,6 +1,6 @@
 # Article notes: the Version B fraud decision (step 2)
 
-*Notes to merge into the companion article, which is kept outside this repo. They cover the first AI decision in Version B: the fraud check in step 2. Source material: [design/FRAUD_DECISION_DRAFT.md](../design/FRAUD_DECISION_DRAFT.md) and test [B-FR-01](../design/tests/FRAUD_AI_APPROVE.md). Numbers are from one live run on 2026-12-04.*
+*Working notes, now merged into the [Part 2 article](part2-substack.md) and kept for the record (formerly `article/fraud-decision.md`). They cover the first AI decision in Version B: the fraud check in step 2. Source material: [design/FRAUD_DECISION_DRAFT.md](../design/FRAUD_DECISION_DRAFT.md) and test [B-FR-01](../design/tests/FRAUD_AI_APPROVE.md). Numbers are from one live run on 2026-12-04.*
 
 Suggested section title: **Adding AI to a checkout fraud check without letting it run the checkout**
 

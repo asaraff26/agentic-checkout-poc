@@ -2,7 +2,7 @@
 
 POC: converting an 8-step e-commerce checkout to an agentic checkout, and measuring what the AI costs in tokens. Java implementation; the Python one is in `../python`.
 
-Status: **skeleton**. The checkout core runs end to end with in-memory stand-ins and an offline decision stub. No real payments, no real customer data, no real model yet. The only HTTP layer is the local shop (`web.ShopServer`, on the JDK's built-in server).
+Status: the checkout core runs end to end with in-memory stand-ins and an offline decision stub. No real payments, no real customer data, and no live model on the Java side yet (the Jev client is a placeholder). Parts of the code are behind the design; see "Where the code is behind the design" in the top-level README. The only HTTP layer is the local shop (`web.ShopServer`, on the JDK's built-in server).
 
 ## What this POC answers
 
@@ -107,4 +107,4 @@ With the stub backend the token counts are estimates and the "AI" answers are ru
 
 ## License
 
-TBD
+[MIT](../LICENSE).
