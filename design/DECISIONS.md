@@ -239,6 +239,13 @@ Newest entries go at the bottom. Entries D-001 to D-019 were written up on 2026-
 - **Alternatives considered:** Apache 2.0 for the code (adds a patent grant; more than a sample needs). One license for everything (MIT says nothing useful about prose). CC BY-NC (blocks commercial reuse, which the owner didn't ask for).
 - **Affects:** `LICENSE`, `LICENSE-docs.md`, `README.md`, `java/README.md`, `python/README.md`, `java/pom.xml`, `python/pyproject.toml`.
 
+### D-033: Go public from a new repo with rewritten history
+- **Date:** 2026-12-08 · **Where:** chat · **Status:** Accepted
+- **Decision:** The public repo is a new one, `asaraff26/agentic-checkout-poc`. Its history is the old repo's `main` (and this pull request's branch) with every commit's author and committer rewritten to `asaraff26 <asaraff26@users.noreply.github.com>`; file contents are unchanged. The old private repo `asaraff26/agentic-checkout` stays as the archive. With GitHub's "Keep my email addresses private" setting turned on, merges made on github.com use the no-reply address from now on.
+- **Why:** Nine squash-merge commits on `main` carried the owner's personal email, because github.com uses the account's primary email for merges made in the browser. The owner wants only the GitHub handle shown. Rewriting the old repo in place wasn't enough: GitHub keeps read-only references for pull requests #2 to #9 that still point at the old commits, and they would become public with the repo.
+- **Alternatives considered:** Rewriting and force-pushing the old repo, then asking GitHub Support to purge the old pull request references (slower, depends on Support). Leaving history as it was and fixing only future commits (the email would stay public).
+- **Affects:** Repository location, `CLAUDE.md`. Decision log entries before D-033 keep their original wording; pull request numbers in them (#1 to #10) refer to the archive repo.
+
 ## Open items noticed while writing this log
 
 - ~~**Tax rounding differs between the implementations.**~~ Resolved by D-025. On an exact half cent (6.25% of $1,338.00 = $83.625), Java's `Math.round` gave $83.63 (half up) and Python's `round()` gave $83.62 (half to even).

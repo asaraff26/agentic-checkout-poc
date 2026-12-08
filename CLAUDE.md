@@ -2,6 +2,8 @@
 
 This repo is a POC and the material for an article: converting a legacy 8-step e-commerce checkout into an AI-native one, and using AI only where it earns its place (accuracy, latency, cost). Work on it happens in more than one Claude session (claude.ai chat and Claude Code in VS Code), so **the repo is the shared memory**. Anything that matters must end up in a file here, not only in a conversation.
 
+This is `asaraff26/agentic-checkout-poc`, the repo that goes public. It started on 2026-12-08 from a history-rewritten copy of the private `asaraff26/agentic-checkout`, which stays as the archive with pull requests #1 to #10 and their discussions (D-033). Work continues here; a clone of the old repo should be re-pointed, not pushed to.
+
 ## Read first
 
 1. `design/DECISIONS.md`: every decision so far and why. Read it before proposing changes, so you don't reopen something already settled.
@@ -17,3 +19,4 @@ This repo is a POC and the material for an article: converting a legacy 8-step e
 - **Changes go through a branch and a pull request.** Don't push to `main`.
 - **Test data only:** fake tokens, no card numbers, no real customers, and never real AWS (`AWS_ENDPOINT_URL` must point at the emulator).
 - **Commit messages explain why**, not only what. They're the second place the reasoning is kept.
+- **No personal email in commits.** Author and committer use the GitHub no-reply address (`asaraff26@users.noreply.github.com`) or the assistant's own no-reply address.
