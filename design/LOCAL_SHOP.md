@@ -90,5 +90,5 @@ Errors: unknown SKU, a quantity below 0, an empty cart or a missing field return
 - **The page makes one idempotency key per attempt to place the order.** A double click or a replayed request returns the same order and never charges twice. The key is looked up before the cart is read, because a confirmed order has already emptied the cart. After a failed attempt (for example a declined card) the next attempt uses a new key.
 - The cart is cleared only when the order is Confirmed. If it fails, the cart stays so the shopper can fix it and try again.
 - The shopper is a fixed demo customer (400-day-old account, 3 earlier orders), so a normal order passes the fraud check. Billing and shipping use the same address.
-- To try the failure paths from the page, pick the declined card (`tok_fail_web`, which fails at step 4 with no money moved) or a non-US IP country (the fraud check holds or declines the order).
+- To try the failure paths from the page, pick the declined card (`tok_fail_web`, which fails at step 4 with no money moved) or a non-US IP country (the fraud check sends the order to the external risk check or declines it, per D-011; the current code still shows the older "held for review" result until it is regenerated from the design).
 - Test data only: tokens are fake, no card numbers, no real customers.

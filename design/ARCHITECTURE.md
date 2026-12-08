@@ -163,10 +163,14 @@ Verdict per candidate: **adopt**, **hybrid** (AI for some cases, rule for the re
 
 | Where | Candidate | Notes |
 |---|---|---|
-| **Optional: find savings**, after step 1 and before step 3 | Not a required step; included as an example of AI adding value the legacy flow can't. An agent looks for savings the shopper didn't ask for: calls a discount service for manufacturer coupons on items in the cart, and suggests using loyalty points that are about to expire | AI proposes; code checks each offer is valid and applies it. Must finish before tax (step 3) and the charge (step 4), and for agent orders stay within the AP2 mandate amount. The legacy flow only applies codes the shopper enters |
-| 2 Fraud | AI fraud risk on top of the hard checks | On the critical path, so tight latency budget |
+| **Optional: find savings**, after step 1 and before step 3 | **Not pursued in Version B** (D-030); kept as an idea for later. Not a required step; included as an example of AI adding value the legacy flow can't. An agent looks for savings the shopper didn't ask for: calls a discount service for manufacturer coupons on items in the cart, and suggests using loyalty points that are about to expire | AI proposes; code checks each offer is valid and applies it. Must finish before tax (step 3) and the charge (step 4), and for agent orders stay within the AP2 mandate amount. The legacy flow only applies codes the shopper enters |
+| 2 Fraud | **Hybrid (adopted).** AI fraud risk on top of the hard checks: narrow yes/no questions, an "any one fails" gate in code, the rules as fallback ([FRAUD_DECISION_DRAFT.md](FRAUD_DECISION_DRAFT.md)) | On the critical path, so tight latency budget |
 | 3 Tax + address | **Leaning reject.** Unclear addresses go to an address lookup API (a deterministic check), which is likely enough without AI | Tax stays the tax engine. Kept on the list only to confirm the lookup covers the unclear cases |
 | 4 Charge, 5 Entitlements | The charge and grants stay exact code; AI may decide *what* to apply beforehand (see find savings), such as proactively granting an entitlement that makes sense | Money movement and access must stay exact and auditable |
-| 6 Routing + shipment | AI for routing exceptions only | Default routing stays rules |
-| 7 Email | AI picks the template, or writes a personal line | Off the critical path |
-| 8 Recommendations | AI re-ranks the recommender's shortlist | Strongest candidate |
+| 6 Routing + shipment | **Code.** AI for routing exceptions was considered; not pursued in Version B (D-030) | Default routing stays rules |
+| 7 Email | **Code.** AI picking the template or writing a personal line was considered; not pursued in Version B (D-030) | Off the critical path |
+| 8 Recommendations | **Likely hybrid.** The recommender proposes about 5 candidates and AI ranks them; AI is expected to help only for new shoppers and new products (no purchase history). The offline basket test still has to confirm it | Off the critical path, but runs on every order: keep the shortlist small |
+
+### Version B verdict
+
+AI earned a place in only a few cases, always as a hybrid with the legacy rules as the fallback: fraud (step 2), and likely recommendations (step 8) for new shoppers and products. Every other step is better served by rules and plain code, which are cheaper, faster and easier to audit. Version C tests the opposite approach: an agent runs all eight steps, with the existing code wrapped around it as its harness (D-030).

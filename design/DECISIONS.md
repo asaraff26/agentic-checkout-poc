@@ -218,8 +218,22 @@ Newest entries go at the bottom. Entries D-001 to D-019 were written up on 2026-
 - **Alternatives considered:** Exporting the variables in the shell each time; making the tests follow `.env` (they would start making paid calls and stop being deterministic). A one-off run of the tests against live Jev (19 calls, all passing; step 8's re-rank scores fell below the 0.6 confidence cut 10 times in 29) used a throwaway pytest plugin instead.
 - **Affects:** `python/src/agentic_checkout/config.py`, `decisions/jev.py`, `pyproject.toml`, `python/README.md`. The Java side does not load `java/.env` yet.
 
+### D-030: Version B verdict: AI only where it earned it; Version C puts an agent inside a harness
+- **Date:** 2026-12-07 · **Where:** chat · **Status:** Accepted
+- **Decision:** Version B closes with AI in only a few cases, always as a hybrid with the legacy rules as the fallback: fraud (step 2, adopted) and likely recommendations (step 8) for new shoppers and new products, pending the offline basket test. Routing exceptions (step 6), the email template (step 7) and "find savings" are not pursued in Version B and stay code. Version C tests the opposite approach: an agent runs all eight steps, with the existing code wrapped around it as its harness (the agent proposes each move; the harness checks it, carries it out, and falls back to the rules).
+- **Why:** After the scorecard, deterministic rules and plain code were cheaper, faster and easier to audit everywhere except fraud and the cold-start part of recommendations. The owner chose to close Version B on that result and move to the full-agent contrast rather than score every remaining candidate first. "Only a few cases, so the verdict is hybrid" is the qualifier the owner asked for, since step 8 is likely hybrid too.
+- **Alternatives considered:** Saying only fraud earned AI (contradicted the step 8 analysis). Scoring steps 6, 7 and "find savings" one by one before closing Version B (deferred; they can come back as candidates later).
+- **Affects:** `design/ARCHITECTURE.md` (candidate verdicts, new "Version B verdict"), `article/part2-substack.md` and the LinkedIn editions.
+
+### D-031: Prepare the repo to be made public (read-only)
+- **Date:** 2026-12-07 · **Where:** chat · **Status:** Accepted
+- **Decision:** Before the repo is made public: the article's three editions live in `article/` (Substack, LinkedIn article, LinkedIn post; `article/part2-draft.md` became `part2-substack.md` and `article/fraud-decision.md` became `notes-fraud-decision.md`); the top-level README says plainly where the code is behind the design; the eval set states that every persona is invented. The code itself is not regenerated in this change.
+- **Why:** A reader arriving from the article should find the design, the reasoning and the article in one place, and should not mistake the first-draft code (broad fraud question, AI-chosen action, held-for-review, AI address check) for the current design. A history scan found no secrets: the `.env.example` files hold empty keys and a labeled dev-only AP2 key, and no `.env` was ever committed. Test emails on real domains (gmail.com) are kept as written so the recorded live scores still match their inputs.
+- **Alternatives considered:** Regenerating the code before going public (bigger change; the owner runs both samples first and code is generated from the design later). Replacing the gmail.com test emails with example.com (would make the recorded Jev scores refer to inputs that no longer exist).
+- **Affects:** `README.md`, `article/`, `design/evals/FRAUD_EVAL_SET.md`, `design/LOCAL_SHOP.md`, `java/README.md`, `python/README.md`.
+
 ## Open items noticed while writing this log
 
 - ~~**Tax rounding differs between the implementations.**~~ Resolved by D-025. On an exact half cent (6.25% of $1,338.00 = $83.625), Java's `Math.round` gave $83.63 (half up) and Python's `round()` gave $83.62 (half to even).
 
-- `design/LOCAL_SHOP.md` (Rules) says a non-US IP country makes the fraud check "hold or decline" the order. Since D-011 there is no hold: an unclear score goes to the external risk check. The doc (and the code it describes) should follow D-011.
+- `design/LOCAL_SHOP.md` (Rules) said a non-US IP country makes the fraud check "hold or decline" the order. Since D-011 there is no hold: an unclear score goes to the external risk check. The doc now follows D-011 (D-031); the code still holds for review until it is regenerated from the design.
