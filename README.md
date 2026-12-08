@@ -91,4 +91,5 @@ GitHub renders the Mermaid diagrams in `design/` directly. In VS Code, install t
 
 ## License
 
-TBD
+- Code (`java/`, `python/`, `web/`, `scripts/`): [MIT](LICENSE).
+- Article and design documents: [CC BY 4.0](LICENSE-docs.md).

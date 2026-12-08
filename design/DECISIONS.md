@@ -232,6 +232,13 @@ Newest entries go at the bottom. Entries D-001 to D-019 were written up on 2026-
 - **Alternatives considered:** Regenerating the code before going public (bigger change; the owner runs both samples first and code is generated from the design later). Replacing the gmail.com test emails with example.com (would make the recorded Jev scores refer to inputs that no longer exist).
 - **Affects:** `README.md`, `article/`, `design/evals/FRAUD_EVAL_SET.md`, `design/LOCAL_SHOP.md`, `java/README.md`, `python/README.md`.
 
+### D-032: MIT for the code, CC BY 4.0 for the article and design
+- **Date:** 2026-12-07 · **Where:** chat · **Status:** Accepted
+- **Decision:** Source code (`java/`, `python/`, `web/`, `scripts/`) is MIT-licensed (`LICENSE`). The article and design documents are CC BY 4.0 (`LICENSE-docs.md`). The copyright line names the GitHub handle, asaraff26.
+- **Why:** These are the most common choices for open code and open writing: anyone can reuse either, with credit. A software license fits prose poorly, so the writing gets a content license. AI-drafted text can carry the same license: Anthropic's consumer terms assign to the user whatever rights Anthropic has in outputs, and the U.S. Copyright Office's January 2025 report says AI assistance or AI material inside a larger human-authored work doesn't bar copyright. Purely AI-generated passages may not be copyrightable, so the license covers whatever protection exists. `LICENSE-docs.md` says parts were drafted with AI assistance and reviewed and edited by the author.
+- **Alternatives considered:** Apache 2.0 for the code (adds a patent grant; more than a sample needs). One license for everything (MIT says nothing useful about prose). CC BY-NC (blocks commercial reuse, which the owner didn't ask for).
+- **Affects:** `LICENSE`, `LICENSE-docs.md`, `README.md`, `java/README.md`, `python/README.md`, `java/pom.xml`, `python/pyproject.toml`.
+
 ## Open items noticed while writing this log
 
 - ~~**Tax rounding differs between the implementations.**~~ Resolved by D-025. On an exact half cent (6.25% of $1,338.00 = $83.625), Java's `Math.round` gave $83.63 (half up) and Python's `round()` gave $83.62 (half to even).

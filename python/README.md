@@ -107,4 +107,4 @@ With the stub backend the token counts are estimates and the "AI" answers are ru
 
 ## License
 
-TBD
+[MIT](../LICENSE).
